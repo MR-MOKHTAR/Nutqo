@@ -41,7 +41,7 @@ class DeviceTest {
 
   private fun installed(lang: String): File {
     val spec = specs.getValue(lang)
-    if (!store.isInstalled(spec)) store.download(spec) { _, _, _, _ -> }
+    if (!store.isInstalled(spec)) store.download(spec) { _, _, _ -> }
     return store.file(spec)
   }
 
