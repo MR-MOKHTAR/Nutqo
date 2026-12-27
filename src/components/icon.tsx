@@ -5,7 +5,6 @@ import { ICON_FONT, useTheme, type Theme } from '@/theme';
 /** Code points in the Material Symbols font. */
 const ICONS = {
   mic: '\ue31d',
-  stop: '\ue047',
   file: '\ueb82',
   copy: '\ue14d',
   share: '\ue80d',

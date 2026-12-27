@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, Share, ToastAndroid, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Icon } from '@/components/icon';
 import { ProgressBar } from '@/components/progress-bar';
 import { Text } from '@/components/text';
 import { clearText, fullText, microphone, recognition, startLive, stopRecognition, transcribeFile, type RecognitionState } from '@/speech/recognition';
@@ -84,7 +83,7 @@ function Listening({ state }: { state: RecognitionState }) {
           disabled={state.mode === 'finishing'}
           onPress={stopRecognition}
           style={{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.recording, opacity: live ? 1 : 0.6 }}>
-          <Icon name="stop" size={32} color="background" />
+          <View style={{ width: 22, height: 22, borderRadius: 5, backgroundColor: theme.background }} />
         </Pressable>
       </View>
       <Text kind="small" color="muted" style={{ fontVariant: ['tabular-nums'] }}>
