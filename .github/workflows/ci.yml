@@ -78,6 +78,7 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v6
+        with: { cache-read-only: false }
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: engine, key: android }
       - run: npm ci --no-audit --no-fund
@@ -126,6 +127,7 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v6
+        with: { cache-read-only: false }
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: engine, key: emulator }
       - run: npm ci --no-audit --no-fund
