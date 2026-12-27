@@ -130,11 +130,11 @@ shot("ready")
 step("a sound file")
 tap("^فایل صوتی$")
 time.sleep(2)
-if not find(r"fa-1\.mp3"):
+if not find(r"^fa-1\.mp3$"):
     shot("file-picker")
     tap("Show roots|نمایش")
     tap("^Downloads$")
-tap(r"fa-1\.mp3")
+tap(r"^fa-1\.mp3$")
 wait("^کپی$", 90)
 heard("fa-1.wav", 0.8)
 shot("file-text")

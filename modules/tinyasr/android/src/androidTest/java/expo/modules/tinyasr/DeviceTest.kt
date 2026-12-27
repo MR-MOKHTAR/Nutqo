@@ -109,19 +109,22 @@ class DeviceTest {
     for (lang in listOf("fa", "ar")) {
       val model = installed(lang)
       for (n in 0..1) {
-        // a recording in place of the microphone, at a rate the engine has to convert
+        // a recording in place of the microphone, at a rate the engine has to convert; it comes about
+        // three times as fast as speech
         val runs = mutableListOf<FloatArray>()
         AudioDecoder(context, Uri.fromFile(clip("$lang-$n.mp3"))).use { d -> d.decode { pcm, count, rate -> assertEquals(44_100, rate); runs += pcm.copyOf(count); true } }
         val sound = runs.iterator()
         var final = ""
         var partials = 0
         var started = false
-        recognizer.live(model, lang, { Recognizer.Source(44_100, { if (sound.hasNext()) sound.next() else null }, {}) }, { started = true }, {}) { u ->
+        recognizer.live(model, lang, { Recognizer.Source(44_100, { Thread.sleep(8); if (sound.hasNext()) sound.next() else null }, {}) }, { started = true }, {}) { u ->
           final = (u.replace ?: final) + u.append
           if (!u.partial.isNullOrEmpty()) partials++
         }
         Log.i("NUTQO", "live\t$lang-$n.mp3\t${final.replace('\n', ' ')}")
-        assertTrue(started && partials > 0 && final.isNotBlank())
+        assertTrue(started)
+        assertTrue("text must show while speaking", partials > 0)
+        assertTrue(final.isNotBlank())
       }
     }
     recognizer.release()
