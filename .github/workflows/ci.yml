@@ -149,11 +149,13 @@ jobs:
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             modules/tinyasr/android/build/outputs/apk/androidTest
-      - name: Fetch version 0.1.0, to update from
+      # its run keeps that file only for a while; without it the test of the update is left out
+      - name: Fetch version 0.2.0, to update from
         if: matrix.api == 34
+        continue-on-error: true
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh run download 52155090931 --repo "$GITHUB_REPOSITORY" --name emulator-apks --dir "$RUNNER_TEMP/old"
+          gh run download 52174054993 --repo "$GITHUB_REPOSITORY" --name emulator-apks --dir "$RUNNER_TEMP/old"
           cp "$(find "$RUNNER_TEMP/old" -name app-release.apk)" test-data/old.apk
       - run: |
           sudo chmod 666 /dev/kvm

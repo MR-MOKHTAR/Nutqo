@@ -41,7 +41,7 @@ class DeviceTest {
 
   private fun installed(lang: String): File {
     val spec = specs.getValue(lang)
-    if (!store.isInstalled(spec)) store.download(spec) { _, _, _ -> }
+    if (!store.isInstalled(spec)) store.download(spec) { _, _, _, _ -> }
     return store.file(spec)
   }
 
@@ -90,14 +90,17 @@ class DeviceTest {
       for (name in assets.list("")!!.filter { it.startsWith("$lang-") }.sorted()) {
         val text = StringBuilder()
         var duration = 0.0
+        var levels = 0
         val t = System.nanoTime()
-        recognizer.file(model, lang, Uri.fromFile(clip(name))) { piece, _, d ->
+        recognizer.file(model, lang, Uri.fromFile(clip(name))) { piece, _, d, l ->
+          levels += l.size
           text.append(piece)
           duration = d
         }
         Log.i("NUTQO", "file\t$name\t${text.toString().replace('\n', ' ')}")
         Log.i("NUTQO", "time\t$name\t%.1f s of audio in %.2f s".format(duration, (System.nanoTime() - t) / 1e9))
         assertTrue(name, text.isNotBlank())
+        assertEquals("$name: the waveform is as long as the file", duration * 10, levels.toDouble(), 3.0)
       }
     }
     recognizer.release()
@@ -141,9 +144,9 @@ class DeviceTest {
     // the second one is tried while the first is surely at work: from inside it
     val t = thread {
       first = runCatching {
-        recognizer.file(model, "fa", long) { _, _, _ ->
+        recognizer.file(model, "fa", long) { _, _, _, _ ->
           if (second == null) {
-            second = runCatching { recognizer.file(model, "fa", other) { _, _, _ -> } }.exceptionOrNull() ?: AssertionError("no error")
+            second = runCatching { recognizer.file(model, "fa", other) { _, _, _, _ -> } }.exceptionOrNull() ?: AssertionError("no error")
             recognizer.stop()
           }
         }
@@ -160,12 +163,12 @@ class DeviceTest {
     val recognizer = Recognizer(context)
     val model = installed("fa")
     val junk = File(context.cacheDir, "junk.mp3").apply { writeText("not a recording") }
-    assertEquals("unreadable", code { recognizer.file(model, "fa", Uri.fromFile(junk)) { _, _, _ -> } })
-    assertEquals("no-audio", code { recognizer.file(model, "fa", Uri.fromFile(clip("silent-film.mp4"))) { _, _, _ -> } })
-    assertEquals("not-installed", code { recognizer.file(File(dir, "none.tzf"), "fa", Uri.fromFile(clip("fa-0.wav"))) { _, _, _ -> } })
+    assertEquals("unreadable", code { recognizer.file(model, "fa", Uri.fromFile(junk)) { _, _, _, _ -> } })
+    assertEquals("no-audio", code { recognizer.file(model, "fa", Uri.fromFile(clip("silent-film.mp4"))) { _, _, _, _ -> } })
+    assertEquals("not-installed", code { recognizer.file(File(dir, "none.tzf"), "fa", Uri.fromFile(clip("fa-0.wav"))) { _, _, _, _ -> } })
     val broken = File(dir, "broken.tzf").apply { writeText("not a model") }
-    assertEquals("engine", code { recognizer.file(broken, "fa", Uri.fromFile(clip("fa-0.wav"))) { _, _, _ -> } })
+    assertEquals("engine", code { recognizer.file(broken, "fa", Uri.fromFile(clip("fa-0.wav"))) { _, _, _, _ -> } })
     // and none of that keeps it from working
-    recognizer.file(model, "fa", Uri.fromFile(clip("fa-0.wav"))) { _, _, _ -> }
+    recognizer.file(model, "fa", Uri.fromFile(clip("fa-0.wav"))) { _, _, _, _ -> }
   }
 }

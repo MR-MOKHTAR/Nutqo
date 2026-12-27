@@ -11,13 +11,13 @@ type Settings = {
   langs: Record<string, string>;
   /** Downloads that a change of language broke off, to go on with after it. */
   resume: string[];
-  /** Text that was on screen at a change of language, to show again after it. */
-  text: string;
+  /** The conversation on screen, to come back to. */
+  conversation: number | null;
 };
 
 const LayoutDirection = requireNativeModule<{ set(rtl: boolean): Promise<void> }>('LayoutDirection');
 
-const DEFAULTS: Settings = { language: null, model: null, langs: {}, resume: [], text: '' };
+const DEFAULTS: Settings = { language: null, model: null, langs: {}, resume: [], conversation: null };
 
 const file = new File(Paths.document, 'settings.json');
 
@@ -41,8 +41,8 @@ export const settings = {
 };
 
 /** Changes the language of the app, and reloads it: texts and layout are fixed for a run. */
-export async function setAppLanguage(language: AppLanguage, keep: Partial<Pick<Settings, 'resume' | 'text'>> = {}) {
-  settings.set({ ...keep, language });
+export async function setAppLanguage(language: AppLanguage, resume: string[] = []) {
+  settings.set({ language, resume });
   await LayoutDirection.set(language !== 'en');
   await reloadAppAsync();
 }

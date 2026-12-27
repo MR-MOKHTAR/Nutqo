@@ -19,6 +19,8 @@ const light = {
   consoleRaised: '#17554A',
   consoleInk: '#F1FBF8',
   consoleMuted: '#9DC7BD',
+  consoleAccent: '#74D9C3',
+  onConsoleAccent: '#05261F',
   record: '#EE4B36',
   scrim: 'rgba(5, 28, 24, 0.55)',
 };
@@ -38,6 +40,8 @@ const dark: typeof light = {
   consoleRaised: '#1C564C',
   consoleInk: '#F1FBF8',
   consoleMuted: '#9DC7BD',
+  consoleAccent: '#74D9C3',
+  onConsoleAccent: '#05261F',
   record: '#FF5C46',
   scrim: 'rgba(0, 0, 0, 0.6)',
 };

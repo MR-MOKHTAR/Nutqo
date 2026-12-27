@@ -12,7 +12,7 @@ import { LANGUAGES } from '@/i18n/languages';
 import { MODELS, sizeText } from '@/models/catalog';
 import { models, runningDownloads } from '@/models/models';
 import { setAppLanguage } from '@/settings';
-import { fullText, recognition } from '@/speech/recognition';
+import { recognition } from '@/speech/recognition';
 import { MAX_WIDTH, radius, spacing, TOUCH, useColors } from '@/theme';
 import { digits } from '@/utils/format';
 import { useStore } from '@/utils/store';
@@ -104,7 +104,7 @@ function LanguageSwitch() {
               accessibilityRole="radio"
               accessibilityState={{ checked: on, disabled: busy }}
               disabled={busy || on}
-              onPress={() => void setAppLanguage(code, { resume: runningDownloads(), text: fullText(recognition.get()) })}
+              onPress={() => void setAppLanguage(code, runningDownloads())}
               style={{ flex: 1, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md - spacing.xs, backgroundColor: on ? colors.accent : 'transparent' }}>
               <Text kind="heading" color={on ? 'onAccent' : 'ink'}>
                 {name}

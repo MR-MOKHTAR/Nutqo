@@ -1,8 +1,9 @@
-/** Puts a new recording under the text that is already there. */
-export function join(before: string, added: string): string {
-  const a = before.trimEnd();
-  const b = added.trimStart();
-  return a && b ? `${a}\n\n${b}` : a || b;
+/** Puts texts under each other. */
+export function join(...texts: string[]): string {
+  return texts
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .join('\n\n');
 }
 
 /** Longest run of text shown as one block; a block that changes is laid out again as a whole. */
@@ -39,4 +40,12 @@ export function isRtlText(text: string): boolean | null {
 
 export function countWords(text: string): number {
   return text.match(/\S+/g)?.length ?? 0;
+}
+
+/** The beginning of a text, to know a conversation by: whole words, about one line. */
+export function titleOf(text: string): string {
+  const line = text.trim().slice(0, 200).replace(/\s+/g, ' ');
+  if (line.length <= 40) return line.replace(/[.،,؛;:]$/, '');
+  const cut = line.slice(0, 40);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 20)).replace(/[.،,؛;:]$/, '')}…`;
 }

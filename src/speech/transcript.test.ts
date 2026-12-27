@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { blocks, countWords, isRtlText, join } from './transcript.ts';
+import { blocks, countWords, isRtlText, join, titleOf } from './transcript.ts';
 
 test('a new recording starts a new paragraph', () => {
   assert.equal(join('', ' سلام.'), 'سلام.');
@@ -39,4 +39,11 @@ test('the direction of a text follows most of its letters', () => {
 test('words are counted between spaces', () => {
   assert.equal(countWords(' می‌روم  خانه.\n\nخداحافظ '), 3);
   assert.equal(countWords(''), 0);
+});
+
+test('a title is the beginning of the text, cut between words', () => {
+  assert.equal(titleOf(' سلام دنیا. '), 'سلام دنیا');
+  const long = titleOf('امروز دربارهٔ ساخت یک برنامهٔ ساده صحبت می‌کنیم که گفتار را به متن تبدیل می‌کند.');
+  assert.equal(long, 'امروز دربارهٔ ساخت یک برنامهٔ ساده صحبت…');
+  assert.equal(titleOf(''), '');
 });

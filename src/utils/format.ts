@@ -19,3 +19,11 @@ export function clock(seconds: number, language: Digits): string {
   const m = Math.floor((s % 3600) / 60);
   return digits(h > 0 ? `${h}:${two(m)}:${two(s % 60)}` : `${two(m)}:${two(s % 60)}`, language);
 }
+
+/** Which part of a list a moment belongs to. */
+export function dayOf(time: number, now: number): 'today' | 'yesterday' | 'week' | 'older' {
+  const midnight = new Date(now).setHours(0, 0, 0, 0);
+  if (time >= midnight) return 'today';
+  const back = (days: number) => new Date(midnight).setDate(new Date(midnight).getDate() - days);
+  return time >= back(1) ? 'yesterday' : time >= back(7) ? 'week' : 'older';
+}

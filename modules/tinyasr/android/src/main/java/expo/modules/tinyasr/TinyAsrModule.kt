@@ -105,8 +105,8 @@ class TinyAsrModule : Module() {
 
     AsyncFunction("transcribeFile") Coroutine { model: ModelRecord, lang: String, uri: Uri ->
       blocking {
-        recognizer.file(store.file(model.spec()), lang, uri) { text, position, duration ->
-          sendEvent("onFile", mapOf("append" to text, "position" to position, "duration" to duration))
+        recognizer.file(store.file(model.spec()), lang, uri) { text, position, duration, levels ->
+          sendEvent("onFile", mapOf("append" to text, "position" to position, "duration" to duration, "levels" to levels))
         }
       }
     }

@@ -36,6 +36,8 @@ export type FileEvent = {
   /** Seconds recognized so far, and the length of the recording (0: unknown). */
   position: number;
   duration: number;
+  /** Loudness from 0 to 1 of each further 0.1 s of the file; it runs ahead of `position`. */
+  levels: number[];
 };
 
 /** The codes errors of this module carry. */

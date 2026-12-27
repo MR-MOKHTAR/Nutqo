@@ -5,6 +5,7 @@ import { ICON_FONT, useColors, type ColorName } from '@/theme';
 /** Code points in the Material Symbols font. */
 const ICONS = {
   add: '\ue145',
+  audio: '\ueb82',
   check: '\ue668',
   close: '\ue5cd',
   copy: '\ue14d',
@@ -13,9 +14,15 @@ const ICONS = {
   forward: I18nManager.isRTL ? '\ue5cb' : '\ue5cc',
   external: '\ue89e',
   info: '\ue88e',
+  menu: '\ue5d2',
+  mic: '\ue31d',
+  more: '\ue5d4',
+  new: '\uf88d',
   open: '\ue5cf',
   pause: '\ue034',
+  rename: '\uf097',
   search: '\ue8b6',
+  send: '\ue5d8',
   settings: '\ue8b8',
   share: '\ue80d',
 } as const;
