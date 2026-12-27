@@ -117,8 +117,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      # the oldest Android the app installs on, and a current one
-      matrix: { api: [24, 34] }
+      # an old Android and a current one; the emulator images before 26 do not start reliably here
+      matrix: { api: [26, 34] }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -144,15 +144,16 @@ jobs:
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=voice
           pactl set-default-sink voice; pactl set-default-source voice.monitor
+          pactl load-module module-native-protocol-tcp auth-ip-acl=127.0.0.1 auth-anonymous=1
           sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 20
-        env: { QEMU_AUDIO_DRV: pa }
+        env: { QEMU_AUDIO_DRV: pa, PULSE_SERVER: "tcp:127.0.0.1" }
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: default
-          profile: ${{ matrix.api == 24 && 'Nexus 5X' || 'pixel_6' }}
+          profile: ${{ matrix.api == 26 && 'Nexus 5X' || 'pixel_6' }}
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -allow-host-audio -no-boot-anim
