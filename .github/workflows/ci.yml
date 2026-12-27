@@ -61,3 +61,88 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -yqq qemu-user-static > /dev/null
           CLIPS=2 scripts/check-accuracy.sh test-data qemu-arm-static test-data/android/thumbv7neon-linux-androideabi
+
+  app:
+    name: App
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: engine, key: android }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck && npm test && npx eslint src modules/tinyasr/src
+      - run: scripts/build-engine.sh arm64-v8a armeabi-v7a
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew :tinyasr:testDebugUnitTest --console=plain
+        working-directory: android
+      - name: Build the APKs
+        working-directory: android
+        run: |
+          mkdir -p "$RUNNER_TEMP/apk"
+          version="$(node -p "require('../app.json').expo.version")"
+          ./gradlew :app:assembleRelease --console=plain -PreactNativeArchitectures=arm64-v8a
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/Nutqo-$version-arm64.apk"
+          ./gradlew :app:assembleRelease --console=plain -PreactNativeArchitectures=armeabi-v7a
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/Nutqo-$version-arm32.apk"
+      - name: Look inside
+        run: |
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          for apk in "$RUNNER_TEMP"/apk/*.apk; do
+            ls -l "$apk"; sha256sum "$apk"
+            "$tools/aapt2" dump badging "$apk" | grep -E "^package|sdkVersion|targetSdk|native-code|uses-permission|application-label:"
+            unzip -l "$apk" | grep -E "nutqo_engine|assets/tinyasr|index.android.bundle"
+            [ "$(unzip -l "$apk" | grep -c 'lib/.*/libnutqo_engine.so')" = 1 ]
+            "$tools/zipalign" -c -P 16 4 "$apk"
+            "$tools/apksigner" verify --print-certs "$apk" | head -2
+          done
+      # not zipped, so that a phone can open them right after the download
+      - uses: actions/upload-artifact@v7
+        with: { path: "${{ runner.temp }}/apk/*-arm64.apk", archive: false, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { path: "${{ runner.temp }}/apk/*-arm32.apk", archive: false, if-no-files-found: error }
+
+  device:
+    name: On an emulator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: engine, key: emulator }
+      - run: npm ci --no-audit --no-fund
+      - run: scripts/build-engine.sh x86_64
+      - name: Make the test files
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -yqq ffmpeg > /dev/null)
+          scripts/fetch-test-clips.py test-data 4 && scripts/make-device-test-assets.sh test-data
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build the app and the device tests
+        working-directory: android
+        run: ./gradlew :app:assembleRelease :tinyasr:assembleDebugAndroidTest --console=plain -PreactNativeArchitectures=x86_64
+      - name: A microphone for the emulator
+        run: |
+          sudo apt-get install -yqq pulseaudio pulseaudio-utils > /dev/null || (sudo apt-get update -qq && sudo apt-get install -yqq pulseaudio pulseaudio-utils > /dev/null)
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=voice
+          pactl set-default-sink voice; pactl set-default-source voice.monitor
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env: { QEMU_AUDIO_DRV: pa }
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -allow-host-audio -no-boot-anim
+          script: scripts/device-test.sh

@@ -24,3 +24,7 @@ modules/tinyasr/android/src/main/jniLibs/
 *.key
 .env*
 .DS_Store
+
+# made by scripts/make-device-test-assets.sh
+modules/tinyasr/android/src/androidTest/assets/
+test-data/

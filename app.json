@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "Nutqo",
+    "slug": "nutqo",
+    "version": "0.1.0",
+    "scheme": "nutqo",
+    "platforms": ["android"],
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#F5F7F4",
+    "android": {
+      "package": "org.montazar.nutqo",
+      "versionCode": 1,
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-foreground.png",
+        "monochromeImage": "./assets/icon-monochrome.png",
+        "backgroundColor": "#0C5C50"
+      },
+      "permissions": ["android.permission.RECORD_AUDIO", "android.permission.INTERNET"],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-localization", { "supportsRTL": true, "forcesRTL": true }],
+      ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 120, "backgroundColor": "#0C5C50" }],
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Vazirmatn",
+                "fontDefinitions": [
+                  { "path": "./node_modules/@expo-google-fonts/vazirmatn/400Regular/Vazirmatn_400Regular.ttf", "weight": 400 },
+                  { "path": "./node_modules/@expo-google-fonts/vazirmatn/700Bold/Vazirmatn_700Bold.ttf", "weight": 700 }
+                ]
+              },
+              "./node_modules/@expo-google-fonts/material-symbols/400Regular/MaterialSymbols_400Regular.ttf"
+            ]
+          }
+        }
+      ]
+    ],
+    "experiments": { "typedRoutes": true, "reactCompiler": true }
+  }
+}
