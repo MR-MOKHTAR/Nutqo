@@ -33,13 +33,23 @@ jobs:
         run: |
           bin="$(echo "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin)"
           mkdir -p test-data/android
-          for t in aarch64-linux-android:aarch64-linux-android thumbv7neon-linux-androideabi:armv7a-linux-androideabi; do
-            target="${t%%:*}"; var="CARGO_TARGET_$(echo "$target" | tr 'a-z-' 'A-Z_')"
-            rustup target add "$target"
-            env "${var}_LINKER=$bin/${t##*:}24-clang" "${var}_RUSTFLAGS=-C target-feature=+crt-static" \
-              cargo build --manifest-path engine/Cargo.toml --release --bin nutqo-cli --target "$target"
-            cp "engine/target/$target/release/nutqo-cli" "test-data/android/$target"
-          done
+          target=aarch64-linux-android
+          rustup target add "$target"
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$bin/${target}24-clang" \
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C target-feature=+crt-static" \
+            cargo build --manifest-path engine/Cargo.toml --release --bin nutqo-cli --target "$target"
+          cp "engine/target/$target/release/nutqo-cli" "test-data/android/$target"
+      # Android's own 32-bit C library does not start in this emulator, so this is the Linux build of
+      # the same 32-bit ARM code.
+      - name: Two clips per language on an emulated 32-bit ARM processor
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -yqq qemu-user gcc-arm-linux-gnueabihf > /dev/null
+          target=thumbv7neon-unknown-linux-gnueabihf
+          rustup target add "$target"
+          CARGO_TARGET_THUMBV7NEON_UNKNOWN_LINUX_GNUEABIHF_LINKER=arm-linux-gnueabihf-gcc \
+          CARGO_TARGET_THUMBV7NEON_UNKNOWN_LINUX_GNUEABIHF_RUSTFLAGS="-C target-feature=+crt-static" \
+            cargo build --manifest-path engine/Cargo.toml --release --bin nutqo-cli --target "$target"
+          CLIPS=2 scripts/check-accuracy.sh test-data qemu-arm "engine/target/$target/release/nutqo-cli"
       - uses: actions/upload-artifact@v7
         with:
           name: engine-test
@@ -55,12 +65,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with: { name: engine-test }
-      - name: 64-bit Android build
+      - name: Persian and Arabic with the Android build
         run: chmod +x test-data/android/* scripts/*; scripts/check-accuracy.sh test-data test-data/android/aarch64-linux-android
-      - name: 32-bit Android build (emulated CPU)
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -yqq qemu-user-static > /dev/null
-          CLIPS=2 scripts/check-accuracy.sh test-data qemu-arm-static test-data/android/thumbv7neon-linux-androideabi
 
   app:
     name: App
