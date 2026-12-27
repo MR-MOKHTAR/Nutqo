@@ -68,10 +68,19 @@ def side(what):
     return "left" if middle(wait(what))[0] < w / 2 else "right"
 
 
+failures = []
+
+
 def check(ok, message):
+    """Notes a failure that does not stand in the way of the rest."""
     if not ok:
-        shot("failed")
-        raise SystemExit("FAILED: " + message)
+        shot(f"failed-{len(failures)}")
+        print("  FAILED:", message)
+        failures.append(message)
+
+
+def finish():
+    raise SystemExit("\nFAILED: " + "; ".join(failures) if failures else 0)
 
 
 def confirm():
@@ -164,7 +173,7 @@ start()
 wait("^برای شروع یک مدل دانلود کنید$", 60)  # not asked again
 check(side("^انتخاب مدل") == "right", "the layout did not last")
 if old_android:
-    raise SystemExit(0)
+    finish()
 
 step("download, broken off by the network and gone on")
 # a slow connection: 1 MB a second (Android 13 and newer)
@@ -214,6 +223,7 @@ step("live speech")
 x, y = tap("^شروع ضبط$")
 tap("(?i)while using the app", 15)
 time.sleep(5)
+subprocess.run("ffmpeg -hide_banner -i test-data/fa-2.wav -af volumedetect -f null - 2>&1 | grep _volume", shell=True)
 player = subprocess.Popen([sys.executable, "scripts/emulator-speak.py", "test-data/fa-2.wav"])
 time.sleep(6)
 shot("fa-recording")
@@ -307,4 +317,4 @@ shell("input keyevent BACK")
 time.sleep(1)
 shell("input keyevent BACK")
 wait("^اختيار النموذج: الفارسية$")  # the model that is left takes over
-print("\nThe app passed.")
+finish()

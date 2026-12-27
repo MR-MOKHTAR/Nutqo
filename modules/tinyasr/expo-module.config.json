@@ -1,6 +1,11 @@
 {
-  "platforms": ["android"],
+  "platforms": [
+    "android"
+  ],
   "android": {
-    "modules": ["expo.modules.tinyasr.TinyAsrModule"]
+    "modules": [
+      "expo.modules.tinyasr.TinyAsrModule",
+      "expo.modules.tinyasr.LayoutDirectionModule"
+    ]
   }
 }

@@ -56,9 +56,9 @@ internal class Microphone private constructor(private val record: AudioRecord) :
       return (0 until parts).map { p ->
         var sum = 0.0
         for (i in p * size until minOf((p + 1) * size, pcm.size)) sum += pcm[i] * pcm[i]
-        // in decibels, as loudness is heard: -50 dB is silence, -8 dB a loud voice
+        // in decibels, as loudness is heard: -60 dB is silence, -15 dB a loud voice
         val db = 10 * log10(sum / size + 1e-9)
-        ((db + 50) / 42).coerceIn(0.0, 1.0)
+        ((db + 60) / 45).coerceIn(0.0, 1.0)
       }
     }
   }

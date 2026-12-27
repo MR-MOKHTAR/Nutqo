@@ -32,7 +32,8 @@ internal class ModelRecord : Record {
 class TinyAsrModule : Module() {
   private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
   private val store get() = store(context)
-  private val recognizer by lazy { Recognizer(context.applicationContext) }
+  private val made = lazy { Recognizer(context.applicationContext) }
+  private val recognizer by made
 
   @Volatile
   private var liveRunning = false
@@ -118,8 +119,10 @@ class TinyAsrModule : Module() {
     // also when the app reloads itself to change its language
     OnDestroy {
       shared?.cancelAll()
-      recognizer.stop()
-      recognizer.release()
+      if (made.isInitialized()) {
+        recognizer.stop()
+        recognizer.release()
+      }
     }
   }
 

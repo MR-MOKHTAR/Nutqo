@@ -1,3 +1,4 @@
+import { NavigationBar } from 'expo-navigation-bar';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
@@ -43,6 +44,7 @@ export function Home() {
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top }}>
+      <NavigationBar style="light" />
       <Header disabled={!idle} onModel={() => setChoosing(true)} onSettings={() => router.push('/settings')} />
       {empty ? <Empty ready={selected !== null} /> : <Transcript />}
       <View style={{ width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>

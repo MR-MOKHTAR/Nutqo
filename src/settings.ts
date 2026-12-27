@@ -1,6 +1,5 @@
-import { reloadAppAsync } from 'expo';
+import { reloadAppAsync, requireNativeModule } from 'expo';
 import { File, Paths } from 'expo-file-system';
-import { I18nManager } from 'react-native';
 
 export type AppLanguage = 'fa' | 'ar' | 'en';
 
@@ -15,6 +14,8 @@ type Settings = {
   /** Text that was on screen at a change of language, to show again after it. */
   text: string;
 };
+
+const LayoutDirection = requireNativeModule<{ set(rtl: boolean): Promise<void> }>('LayoutDirection');
 
 const DEFAULTS: Settings = { language: null, model: null, langs: {}, resume: [], text: '' };
 
@@ -39,11 +40,9 @@ export const settings = {
   },
 };
 
-/** Changes the language of the app. The layout can only turn around in a fresh start, so it reloads. */
+/** Changes the language of the app, and reloads it: texts and layout are fixed for a run. */
 export async function setAppLanguage(language: AppLanguage, keep: Partial<Pick<Settings, 'resume' | 'text'>> = {}) {
   settings.set({ ...keep, language });
-  const rtl = language !== 'en';
-  I18nManager.allowRTL(rtl);
-  I18nManager.forceRTL(rtl);
+  await LayoutDirection.set(language !== 'en');
   await reloadAppAsync();
 }

@@ -1,3 +1,4 @@
+import { NavigationBar } from 'expo-navigation-bar';
 import { useRouter } from 'expo-router';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, SlideInDown, useReducedMotion } from 'react-native-reanimated';
@@ -37,7 +38,8 @@ function Sheet({ onClose }: { onClose: () => void }) {
 
   return (
     <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={strings.close} onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: colors.scrim }} />
+      <NavigationBar style="auto" />
+      <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: colors.scrim }} />
       <Animated.View
         entering={still ? FadeIn : SlideInDown.duration(260)}
         accessibilityViewIsModal
