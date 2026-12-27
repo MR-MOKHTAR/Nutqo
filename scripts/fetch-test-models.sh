@@ -17,6 +17,8 @@ def get(url, **headers):
             time.sleep(wait)
 
 for m in json.load(open(sys.argv[1]))["models"]:
+    if m["id"] not in ("fa", "ar"):  # the rest is checked by .github/workflows/models.yml
+        continue
     s = m["sources"][0]
     gz = get(s["url"]).read()
     assert (len(gz), hashlib.sha256(gz).hexdigest()) == (s["size"], s["sha256"]), f"{s['url']} is not the file in the catalog"

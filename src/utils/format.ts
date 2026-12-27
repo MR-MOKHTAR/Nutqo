@@ -1,22 +1,21 @@
-const DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+export type Digits = 'fa' | 'ar' | 'en';
 
-export function digits(value: number | string): string {
-  return String(value).replace(/\d/g, (d) => DIGITS[Number(d)]);
+const DIGITS: Record<Digits, string> = { fa: '۰۱۲۳۴۵۶۷۸۹', ar: '٠١٢٣٤٥٦٧٨٩', en: '0123456789' };
+
+export function digits(value: number | string, language: Digits): string {
+  return String(value).replace(/\d/g, (d) => DIGITS[language][Number(d)]);
 }
 
-export function megabytes(bytes: number): string {
-  return `${digits(Math.round(bytes / 1_000_000))} مگابایت`;
+export function percent(share: number, language: Digits): string {
+  const n = digits(Math.floor(Math.min(1, Math.max(0, share)) * 100), language);
+  return language === 'en' ? `${n}%` : `${n}٪`;
 }
 
-export function percent(share: number): string {
-  return `${digits(Math.floor(Math.min(1, Math.max(0, share)) * 100))}٪`;
-}
-
-/** 75 → ۱:۱۵, 3675 → ۱:۰۱:۱۵ */
-export function clock(seconds: number): string {
+/** 75 → 1:15, 3675 → 1:01:15 */
+export function clock(seconds: number, language: Digits): string {
   const s = Math.max(0, Math.floor(seconds));
   const two = (n: number) => String(n).padStart(2, '0');
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
-  return digits(h > 0 ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`);
+  return digits(h > 0 ? `${h}:${two(m)}:${two(s % 60)}` : `${two(m)}:${two(s % 60)}`, language);
 }

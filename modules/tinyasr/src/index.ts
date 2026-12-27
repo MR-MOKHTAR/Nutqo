@@ -3,7 +3,8 @@ import { NativeModule, requireNativeModule } from 'expo';
 /** A model as the catalog lists it. `size` and `sha256` are those of the unpacked file. */
 export type Model = {
   id: string;
-  lang: string;
+  /** The languages it recognizes, by the codes the engine knows. */
+  langs: string[];
   size: number;
   sha256: string;
   /** Where to download it (gzip), best first. */
@@ -54,7 +55,8 @@ export type ErrorCode =
 declare class TinyAsrModule extends NativeModule<{
   onDownload: (event: DownloadEvent) => void;
   onLive: (event: LiveEvent) => void;
-  onLevel: (event: { level: number }) => void;
+  /** Loudness from 0 to 1, one number for each 0.05 s. */
+  onLevels: (event: { levels: number[] }) => void;
   onFile: (event: FileEvent) => void;
 }> {
   getStatus(models: Model[]): Promise<ModelStatus[]>;
@@ -63,10 +65,10 @@ declare class TinyAsrModule extends NativeModule<{
   /** Stops a download (it rejects with `cancelled`); what has arrived is kept. */
   pauseDownload(id: string): void;
   remove(model: Model): Promise<void>;
-  /** Listens until `stop()` or until the app leaves the screen. */
-  live(model: Model): Promise<void>;
+  /** Listens in one of the model's languages until `stop()` or until the app leaves the screen. */
+  live(model: Model, lang: string): Promise<void>;
   /** Recognizes a sound or video file; `stop()` makes it reject with `cancelled`. */
-  transcribeFile(model: Model, uri: string): Promise<void>;
+  transcribeFile(model: Model, lang: string, uri: string): Promise<void>;
   stop(): void;
 }
 

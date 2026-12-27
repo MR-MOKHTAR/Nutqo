@@ -29,3 +29,14 @@ export function blocks(text: string): string[] {
   }
   return out;
 }
+
+/** Whether a text is written from right to left, by what most of its letters are; null without letters. */
+export function isRtlText(text: string): boolean | null {
+  const rtl = text.match(/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/g)?.length ?? 0;
+  const all = text.match(/\p{L}/gu)?.length ?? 0;
+  return all === 0 ? null : rtl * 2 >= all;
+}
+
+export function countWords(text: string): number {
+  return text.match(/\S+/g)?.length ?? 0;
+}

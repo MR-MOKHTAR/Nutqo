@@ -152,6 +152,22 @@ class ModelStoreTest {
   }
 
   @Test
+  fun canBeStartedAgainRightAfterACancel() {
+    val s = store()
+    server.cutAfter = 100_000
+    server.hang = true
+    val t = thread { assertEquals("cancelled", failure { s.download(spec(server)) { _, _, _ -> } }) }
+    while (s.partialBytes(spec(server)) < 100_000) Thread.sleep(5)
+    assertEquals("busy", failure { s.download(spec(server)) { _, _, _ -> } })
+    s.cancelAll()
+    server.cutAfter = Int.MAX_VALUE
+    server.hang = false
+    s.download(spec(server)) { _, _, _ -> }
+    assertTrue(s.isInstalled(spec(server)))
+    t.join(5_000)
+  }
+
+  @Test
   fun startsOverWithAServerWithoutRanges() {
     server.cutAfter = 100_000
     server.beforeRequest = { n ->

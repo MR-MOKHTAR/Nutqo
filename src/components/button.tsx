@@ -3,57 +3,63 @@ import { Pressable, type PressableProps } from 'react-native';
 import { Icon, type IconName } from './icon';
 import { Text } from './text';
 
-import { useTheme, type Theme } from '@/theme';
+import { radius, spacing, TOUCH, useColors, type ColorName } from '@/theme';
 
-const KINDS: Record<'filled' | 'soft' | 'plain', { fill: keyof Theme | null; ink: keyof Theme }> = {
+const KINDS = {
   filled: { fill: 'accent', ink: 'onAccent' },
-  soft: { fill: 'soft', ink: 'onSoft' },
+  soft: { fill: 'accentSoft', ink: 'accent' },
   plain: { fill: null, ink: 'accent' },
-};
+} as const;
 
-type Props = Omit<PressableProps, 'children' | 'style'> & { label: string; icon?: IconName; kind?: keyof typeof KINDS };
+type Props = Omit<PressableProps, 'children' | 'style'> & { label: string };
 
-export function Button({ label, icon, kind = 'soft', disabled, ...props }: Props) {
-  const theme = useTheme();
+export function Button({ label, kind = 'soft', ...props }: Props & { kind?: keyof typeof KINDS }) {
+  const colors = useColors();
   const { fill, ink } = KINDS[kind];
   return (
     <Pressable
       accessibilityRole="button"
-      disabled={disabled}
-      android_ripple={{ color: theme.line }}
+      android_ripple={{ color: colors.line }}
       {...props}
       style={{
-        minHeight: 48,
-        paddingHorizontal: 16,
-        borderRadius: 14,
+        minHeight: TOUCH,
+        paddingHorizontal: spacing.lg,
+        borderRadius: radius.md,
         overflow: 'hidden',
-        flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 8,
-        opacity: disabled ? 0.45 : 1,
-        backgroundColor: fill ? theme[fill] : 'transparent',
+        backgroundColor: fill ? colors[fill] : 'transparent',
       }}>
-      {icon && <Icon name={icon} size={20} color={ink} />}
-      <Text kind="label" color={ink}>
+      <Text kind="heading" color={ink} style={{ textAlign: 'center' }}>
         {label}
       </Text>
     </Pressable>
   );
 }
 
+type IconButtonProps = Props & { icon: IconName; color?: ColorName; fill?: ColorName; size?: number };
+
 /** A button that is only an icon; `label` is what a screen reader says. */
-export function IconButton({ icon, label, disabled, ...props }: Omit<Props, 'kind' | 'icon'> & { icon: IconName }) {
-  const theme = useTheme();
+export function IconButton({ icon, label, color = 'ink', fill, size = TOUCH, disabled, ...props }: IconButtonProps) {
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
-      android_ripple={{ color: theme.line, borderless: true, radius: 24 }}
+      hitSlop={(TOUCH - size) / 2}
+      android_ripple={{ color: colors.line, borderless: true, radius: size / 2 }}
       {...props}
-      style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 }}>
-      <Icon name={icon} />
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: disabled ? 0.4 : 1,
+        backgroundColor: fill ? colors[fill] : 'transparent',
+      }}>
+      <Icon name={icon} color={color} />
     </Pressable>
   );
 }

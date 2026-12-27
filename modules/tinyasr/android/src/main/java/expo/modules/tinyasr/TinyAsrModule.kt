@@ -1,5 +1,6 @@
 package expo.modules.tinyasr
 
+import android.content.Context
 import android.net.Uri
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
@@ -21,7 +22,6 @@ internal class SourceRecord : Record {
 
 internal class ModelRecord : Record {
   @Field val id: String = ""
-  @Field val lang: String = ""
   @Field val size: Double = 0.0
   @Field val sha256: String = ""
   @Field val sources: List<SourceRecord> = emptyList()
@@ -31,8 +31,7 @@ internal class ModelRecord : Record {
 
 class TinyAsrModule : Module() {
   private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
-  // kept out of cloud backups: they are large and can be downloaded again
-  private val store by lazy { ModelStore(File(context.noBackupFilesDir, "models")) }
+  private val store get() = store(context)
   private val recognizer by lazy { Recognizer(context.applicationContext) }
 
   @Volatile
@@ -41,7 +40,7 @@ class TinyAsrModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("TinyAsr")
 
-    Events("onDownload", "onLive", "onLevel", "onFile")
+    Events("onDownload", "onLive", "onLevels", "onFile")
 
     AsyncFunction("getStatus") Coroutine { models: List<ModelRecord> ->
       withContext(Dispatchers.IO) {
@@ -80,17 +79,17 @@ class TinyAsrModule : Module() {
     }
 
     /** Listens until [stop] or until the app leaves the screen; resolves when all of it is recognized. */
-    AsyncFunction("live") Coroutine { model: ModelRecord ->
+    AsyncFunction("live") Coroutine { model: ModelRecord, lang: String ->
       blocking {
         try {
           recognizer.live(
             store.file(model.spec()),
-            model.lang,
+            lang,
             onStart = {
               liveRunning = true
               sendEvent("onLive", mapOf("started" to true))
             },
-            onLevel = { sendEvent("onLevel", mapOf("level" to it)) },
+            onLevels = { sendEvent("onLevels", mapOf("levels" to it)) },
             onText = {
               if (it.append.isNotEmpty() || it.replace != null || it.partial != null) {
                 sendEvent("onLive", mapOf("append" to it.append, "replace" to it.replace, "partial" to it.partial))
@@ -103,9 +102,9 @@ class TinyAsrModule : Module() {
       }
     }
 
-    AsyncFunction("transcribeFile") Coroutine { model: ModelRecord, uri: Uri ->
+    AsyncFunction("transcribeFile") Coroutine { model: ModelRecord, lang: String, uri: Uri ->
       blocking {
-        recognizer.file(store.file(model.spec()), model.lang, uri) { text, position, duration ->
+        recognizer.file(store.file(model.spec()), lang, uri) { text, position, duration ->
           sendEvent("onFile", mapOf("append" to text, "position" to position, "duration" to duration))
         }
       }
@@ -116,10 +115,21 @@ class TinyAsrModule : Module() {
     // Android gives a background app only silence from the microphone
     OnActivityEntersBackground { if (liveRunning) recognizer.stop() }
 
+    // also when the app reloads itself to change its language
     OnDestroy {
+      shared?.cancelAll()
       recognizer.stop()
       recognizer.release()
     }
+  }
+
+  private companion object {
+    // one for the whole process, so that a reloaded app knows of a download that is just stopping
+    private var shared: ModelStore? = null
+
+    // kept out of cloud backups: they are large and can be downloaded again
+    @Synchronized
+    private fun store(context: Context) = shared ?: ModelStore(File(context.noBackupFilesDir, "models")).also { shared = it }
   }
 
   /** Runs blocking work off the main thread and gives its failures the codes the app knows. */

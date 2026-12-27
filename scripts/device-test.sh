@@ -28,7 +28,6 @@ done
 echo "::endgroup::"
 
 echo "::group::The app"
-timeout 120 adb install -r android/app/build/outputs/apk/release/app-release.apk
 python3 -u scripts/ui-test.py $([ "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" -ge 30 ] || echo --only-start) || failed=1
 echo "::endgroup::"
 [ $failed = 0 ] || adb logcat -d AndroidRuntime:E ReactNativeJS:V ReactNative:W DEBUG:F '*:S' | tail -80

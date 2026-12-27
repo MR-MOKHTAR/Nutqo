@@ -1,59 +1,56 @@
-import { Stack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Controls } from './controls';
-import { LanguagePicker } from './language-picker';
+import { Console } from './console';
+import { Empty } from './empty';
+import { Header } from './header';
+import { ModelSheet } from './model-sheet';
+import { TextBar } from './text-bar';
 import { Transcript } from './transcript';
 
-import { IconButton } from '@/components/button';
-import { ModelCard } from '@/components/model-card';
-import { Notice } from '@/components/notice';
-import { Text } from '@/components/text';
-import { modelById } from '@/models/catalog';
+import { Banner } from '@/components/banner';
+import { strings } from '@/i18n';
 import { models } from '@/models/models';
-import { dismissError, fullText, recognition } from '@/speech/recognition';
-import { errorMessage } from '@/utils/errors';
+import { dismissError, fullText, recognition, restoreText } from '@/speech/recognition';
+import { MAX_WIDTH, spacing } from '@/theme';
 import { useStore } from '@/utils/store';
 
 export function Home() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { selected, models: all } = useStore(models);
+  const { selected } = useStore(models);
   const s = useStore(recognition);
-  const { status } = all[selected];
-  const ready = status === 'installed';
-  const empty = s.mode === 'idle' && !fullText(s);
+  const [choosing, setChoosing] = useState(false);
+  const [cleared, setCleared] = useState<string | null>(null);
+  const idle = s.mode === 'idle';
+  const empty = idle && fullText(s) === '';
+
+  let banner = null;
+  if (s.error === 'permission' || s.error === 'permission-blocked') {
+    const action = s.error === 'permission-blocked' ? { label: strings.permission.open, onPress: () => void Linking.openSettings() } : undefined;
+    banner = <Banner message={strings.permission.body} action={action} onClose={dismissError} />;
+  } else if (s.error) {
+    banner = <Banner message={strings.errors[s.error]} onClose={dismissError} />;
+  } else if (cleared !== null && empty) {
+    const undo = () => {
+      restoreText(cleared);
+      setCleared(null);
+    };
+    banner = <Banner kind="info" message={strings.studio.cleared} action={{ label: strings.studio.undo, onPress: undo }} onClose={() => setCleared(null)} />;
+  }
 
   return (
-    <View style={{ flex: 1, paddingBottom: insets.bottom }}>
-      <Stack.Screen options={{ headerRight: () => <IconButton icon="language" label="مدیریت زبان‌ها" onPress={() => router.push('/languages')} /> }} />
-      <View style={{ paddingHorizontal: 16, paddingBottom: 12, gap: 12 }}>
-        <LanguagePicker disabled={s.mode !== 'idle'} />
-        {s.error === 'permission' || s.error === 'permission-blocked' ? (
-          <Notice
-            message="برای تبدیل گفتار زنده، اپ به اجازهٔ میکروفون نیاز دارد."
-            action={s.error === 'permission-blocked' ? 'بازکردن تنظیمات' : undefined}
-            onAction={() => void Linking.openSettings()}
-            onClose={dismissError}
-          />
-        ) : (
-          s.error && <Notice message={errorMessage(s.error)} onClose={dismissError} />
-        )}
-        {!ready && status !== 'unknown' && <ModelCard model={modelById(selected)} />}
+    <View style={{ flex: 1, paddingTop: insets.top }}>
+      <Header disabled={!idle} onModel={() => setChoosing(true)} onSettings={() => router.push('/settings')} />
+      {empty ? <Empty ready={selected !== null} /> : <Transcript />}
+      <View style={{ width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
+        {banner}
+        {!empty && <TextBar onCleared={setCleared} />}
       </View>
-      {empty ? (
-        <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 32 }}>
-          {ready && (
-            <Text color="muted" style={{ textAlign: 'center' }}>
-              «شروع گفتار» را بزن و حرف بزن، یا یک فایل صوتی انتخاب کن.
-            </Text>
-          )}
-        </View>
-      ) : (
-        <Transcript />
-      )}
-      <Controls ready={ready} modelId={selected} />
+      <Console onNoModel={() => setChoosing(true)} onStart={() => setCleared(null)} />
+      <ModelSheet visible={choosing} onClose={() => setChoosing(false)} />
     </View>
   );
 }

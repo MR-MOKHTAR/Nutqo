@@ -5,6 +5,7 @@ import TinyAsr, { type ErrorCode } from 'tinyasr';
 import { join } from './transcript';
 
 import { modelById } from '@/models/catalog';
+import { settings } from '@/settings';
 import { errorCode } from '@/utils/errors';
 import { createStore } from '@/utils/store';
 
@@ -22,10 +23,13 @@ export type RecognitionState = {
 
 const IDLE = { mode: 'idle', partial: '', startedAt: 0, file: null } as const;
 
-export const recognition = createStore<RecognitionState>({ ...IDLE, before: '', text: '', error: null });
+export const recognition = createStore<RecognitionState>({ ...IDLE, before: settings.get().text, text: '', error: null });
 
-/** Loudness of the microphone from 0 to 1; apart from the rest because it changes all the time. */
-export const microphone = createStore({ level: 0 });
+/** The last loudness values of the microphone, from 0 to 1; apart from the rest because they change all the time. */
+export const microphone = createStore<{ levels: number[] }>({ levels: [] });
+
+/** As many as the widest screen shows. */
+const KEPT_LEVELS = 128;
 
 /** Everything recognized so far, as it is copied and shared. */
 export function fullText(s: RecognitionState): string {
@@ -34,13 +38,14 @@ export function fullText(s: RecognitionState): string {
 
 /** Called once, when the app opens. */
 export function startRecognition() {
+  if (settings.get().text) settings.set({ text: '' });
   TinyAsr.addListener('onLive', (e) => {
     const s = recognition.get();
     if (e.started && s.mode === 'starting') recognition.set({ mode: 'live', startedAt: Date.now() });
     if (e.append === undefined) return;
     recognition.set({ text: (e.replace ?? s.text) + e.append, partial: e.partial ?? s.partial });
   });
-  TinyAsr.addListener('onLevel', ({ level }) => microphone.set({ level }));
+  TinyAsr.addListener('onLevels', ({ levels }) => microphone.set({ levels: [...microphone.get().levels, ...levels].slice(-KEPT_LEVELS) }));
   TinyAsr.addListener('onFile', ({ append, position, duration }) => {
     const s = recognition.get();
     if (s.file) recognition.set({ text: s.text + append, file: { ...s.file, position, duration } });
@@ -62,11 +67,11 @@ async function run(start: Partial<RecognitionState>, work: () => Promise<void>) 
     const s = recognition.get();
     // after an error, words that were not final yet are better than none
     recognition.set({ ...IDLE, text: error && s.partial ? `${s.text} ${s.partial}` : s.text, error });
-    microphone.set({ level: 0 });
+    microphone.set({ levels: [] });
   }
 }
 
-export async function startLive(modelId: string) {
+export async function startLive(modelId: string, lang: string) {
   if (recognition.get().mode !== 'idle') return;
   const { RECORD_AUDIO } = PermissionsAndroid.PERMISSIONS;
   const answer = await PermissionsAndroid.request(RECORD_AUDIO);
@@ -75,12 +80,12 @@ export async function startLive(modelId: string) {
     return;
   }
   if (recognition.get().mode !== 'idle') return;
-  await run({ mode: 'starting' }, () => TinyAsr.live(modelById(modelId)));
+  await run({ mode: 'starting' }, () => TinyAsr.live(modelById(modelId), lang));
 }
 
-export async function transcribeFile(modelId: string, uri: string, name: string) {
+export async function transcribeFile(modelId: string, lang: string, uri: string, name: string) {
   if (recognition.get().mode !== 'idle') return;
-  await run({ mode: 'file', file: { name, position: 0, duration: 0 } }, () => TinyAsr.transcribeFile(modelById(modelId), uri));
+  await run({ mode: 'file', file: { name, position: 0, duration: 0 } }, () => TinyAsr.transcribeFile(modelById(modelId), lang, uri));
 }
 
 export function stopRecognition() {
@@ -88,8 +93,16 @@ export function stopRecognition() {
   TinyAsr.stop();
 }
 
-export function clearText() {
+/** Clears the text and gives it back, for undoing. */
+export function clearText(): string {
+  const text = fullText(recognition.get());
   recognition.set({ before: '', text: '', partial: '', error: null });
+  return text;
+}
+
+export function restoreText(text: string) {
+  const s = recognition.get();
+  recognition.set({ before: join(text, s.before) });
 }
 
 export function dismissError() {

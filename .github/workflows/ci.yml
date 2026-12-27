@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -148,11 +149,17 @@ jobs:
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             modules/tinyasr/android/build/outputs/apk/androidTest
+      - name: Fetch version 0.1.0, to update from
+        if: matrix.api == 34
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh run download 52155090931 --repo "$GITHUB_REPOSITORY" --name emulator-apks --dir "$RUNNER_TEMP/old"
+          cp "$(find "$RUNNER_TEMP/old" -name app-release.apk)" test-data/old.apk
       - run: |
           sudo chmod 666 /dev/kvm
           python3 -m pip install --quiet --break-system-packages grpcio grpcio-tools
       - uses: reactivecircus/android-emulator-runner@v2
-        timeout-minutes: 20
+        timeout-minutes: 25
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64

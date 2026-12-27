@@ -35,7 +35,7 @@ class DeviceTest {
     specs = (0 until models.length()).map { models.getJSONObject(it) }.associate { m ->
       val sources = m.getJSONArray("sources")
       val all = (0 until sources.length()).map { sources.getJSONObject(it) }.map { ModelSource(it.getString("url"), it.getLong("size"), it.getString("sha256")) }
-      m.getString("lang") to ModelSpec(m.getString("id"), m.getLong("size"), m.getString("sha256"), all)
+      m.getString("id") to ModelSpec(m.getString("id"), m.getLong("size"), m.getString("sha256"), all)
     }
   }
 

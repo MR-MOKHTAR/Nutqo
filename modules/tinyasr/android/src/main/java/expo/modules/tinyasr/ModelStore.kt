@@ -82,6 +82,8 @@ internal class ModelStore(
     running[id]?.cancel()
   }
 
+  fun cancelAll() = running.values.forEach { it.cancel() }
+
   /** Removes the model, unfinished downloads and older versions of it. */
   fun delete(spec: ModelSpec) {
     if (isDownloading(spec)) throw TinyAsrException(TinyAsrException.BUSY, "the model is being downloaded")
@@ -96,7 +98,13 @@ internal class ModelStore(
    */
   fun download(spec: ModelSpec, onProgress: (Phase, Long, Long) -> Unit) {
     val job = Job()
-    if (running.putIfAbsent(spec.id, job) != null) throw TinyAsrException(TinyAsrException.BUSY, "already being downloaded")
+    var tries = 0
+    while (true) {
+      val other = running.putIfAbsent(spec.id, job) ?: break
+      // one that was told to stop is gone in a moment
+      if (!other.cancelled || ++tries > 100) throw TinyAsrException(TinyAsrException.BUSY, "already being downloaded")
+      Thread.sleep(50)
+    }
     job.thread = Thread.currentThread()
     try {
       if (isInstalled(spec)) return

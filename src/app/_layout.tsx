@@ -4,32 +4,34 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 
+import { strings } from '@/i18n';
 import { startModels } from '@/models/models';
 import { startRecognition } from '@/speech/recognition';
-import { FONT, useTheme } from '@/theme';
+import { FONT, useColors } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 startRecognition();
 void startModels().finally(() => SplashScreen.hide());
 
 export default function RootLayout() {
-  const theme = useTheme();
+  const colors = useColors();
   useEffect(() => {
-    void SystemUI.setBackgroundColorAsync(theme.background);
-  }, [theme.background]);
+    void SystemUI.setBackgroundColorAsync(colors.paper);
+  }, [colors.paper]);
   return (
     <>
       <StatusBar style="auto" />
       <Stack
         screenOptions={{
-          contentStyle: { backgroundColor: theme.background },
-          headerStyle: { backgroundColor: theme.background },
+          contentStyle: { backgroundColor: colors.paper },
+          headerStyle: { backgroundColor: colors.paper },
           headerShadowVisible: false,
-          headerTintColor: theme.text,
-          headerTitleStyle: { fontFamily: FONT, fontWeight: '700', fontSize: 20 },
+          headerTintColor: colors.ink,
+          headerTitleStyle: { fontFamily: FONT, fontWeight: '800', fontSize: 20 },
         }}>
-        <Stack.Screen name="index" options={{ title: 'Nutqo' }} />
-        <Stack.Screen name="languages" options={{ title: 'زبان‌ها' }} />
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="settings" options={{ title: strings.settings.title }} />
+        <Stack.Screen name="models" options={{ title: strings.models.title }} />
       </Stack>
     </>
   );

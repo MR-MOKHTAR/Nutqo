@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { blocks, join } from './transcript.ts';
+import { blocks, countWords, isRtlText, join } from './transcript.ts';
 
 test('a new recording starts a new paragraph', () => {
   assert.equal(join('', ' سلام.'), 'سلام.');
@@ -28,4 +28,15 @@ test('growing text keeps its earlier blocks', () => {
   const a = blocks(sentence.repeat(50));
   const b = blocks(sentence.repeat(80));
   assert.deepEqual(b.slice(0, a.length - 1), a.slice(0, -1));
+});
+
+test('the direction of a text follows most of its letters', () => {
+  assert.equal(isRtlText('React Native را نصب می‌کنم و بعد امتحانش می‌کنم.'), true);
+  assert.equal(isRtlText('The word سلام means hello.'), false);
+  assert.equal(isRtlText('12:30'), null);
+});
+
+test('words are counted between spaces', () => {
+  assert.equal(countWords(' می‌روم  خانه.\n\nخداحافظ '), 3);
+  assert.equal(countWords(''), 0);
 });

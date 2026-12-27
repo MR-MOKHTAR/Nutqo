@@ -1,20 +1,28 @@
 import { memo, useRef } from 'react';
-import { FlatList } from 'react-native';
+import { FlatList, I18nManager } from 'react-native';
 
 import { Text } from '@/components/text';
 import { recognition } from '@/speech/recognition';
-import { blocks } from '@/speech/transcript';
+import { blocks, isRtlText } from '@/speech/transcript';
+import { MAX_WIDTH, spacing } from '@/theme';
 import { useStore } from '@/utils/store';
 
-/** Keeps a line right-to-left when it starts with a Latin word or a number. */
-const RTL = '\u200f';
-
-/** `solid`: how much of the text is final; the rest is shown paler. */
+/**
+ * A block of text, in its own direction whatever the direction of the app is.
+ * `solid`: how much of the text is final; the rest is shown paler.
+ */
 const Block = memo(function Block({ text, solid }: { text: string; solid: number }) {
+  const rtl = isRtlText(text) ?? I18nManager.isRTL;
   return (
-    <Text selectable style={{ fontSize: 18, lineHeight: 34 }}>
-      {RTL + text.slice(0, solid)}
-      {solid < text.length && <Text color="muted" style={{ fontSize: 18, lineHeight: 34 }}>{text.slice(solid)}</Text>}
+    // an invisible mark sets the direction even when the first word is of the other one;
+    // `left` means the side where the app's own lines start
+    <Text kind="transcript" selectable style={{ textAlign: rtl === I18nManager.isRTL ? 'left' : 'right' }}>
+      {(rtl ? '\u200f' : '\u200e') + text.slice(0, solid)}
+      {solid < text.length && (
+        <Text kind="transcript" color="muted">
+          {text.slice(solid)}
+        </Text>
+      )}
     </Text>
   );
 });
@@ -39,7 +47,7 @@ export function Transcript() {
       keyExtractor={(_, i) => String(i)}
       renderItem={({ item }) => <Block text={item.text} solid={item.solid} />}
       style={{ flex: 1 }}
-      contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 14, width: '100%', maxWidth: 720, alignSelf: 'center' }}
+      contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingVertical: spacing.lg, gap: spacing.lg, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' }}
       onScroll={({ nativeEvent: e }) => {
         atEnd.current = e.contentOffset.y + e.layoutMeasurement.height > e.contentSize.height - 80;
       }}

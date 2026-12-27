@@ -4,7 +4,7 @@ import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
-import kotlin.math.sqrt
+import kotlin.math.log10
 
 /** The microphone as mono samples in short runs. */
 internal class Microphone private constructor(private val record: AudioRecord) : AutoCloseable {
@@ -50,11 +50,16 @@ internal class Microphone private constructor(private val record: AudioRecord) :
       throw TinyAsrException(TinyAsrException.MICROPHONE, "cannot open the microphone")
     }
 
-    /** Loudness from 0 to 1 for the level meter. */
-    fun level(pcm: FloatArray): Double {
-      var sum = 0.0
-      for (x in pcm) sum += x * x
-      return (sqrt(sum / pcm.size.coerceAtLeast(1)) * 6).coerceAtMost(1.0)
+    /** Loudness from 0 to 1 of [parts] equal pieces of the sound, for the waveform. */
+    fun levels(pcm: FloatArray, parts: Int): List<Double> {
+      val size = (pcm.size / parts).coerceAtLeast(1)
+      return (0 until parts).map { p ->
+        var sum = 0.0
+        for (i in p * size until minOf((p + 1) * size, pcm.size)) sum += pcm[i] * pcm[i]
+        // in decibels, as loudness is heard: -50 dB is silence, -8 dB a loud voice
+        val db = 10 * log10(sum / size + 1e-9)
+        ((db + 50) / 42).coerceIn(0.0, 1.0)
+      }
     }
   }
 }

@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { clock, megabytes, percent } from './format.ts';
+import { clock, percent } from './format.ts';
 
-test('sizes and shares', () => {
-  assert.equal(megabytes(35_815_690), '۳۶ مگابایت');
-  assert.equal(percent(0.999), '۹۹٪');
-  assert.equal(percent(1.2), '۱۰۰٪');
+test('shares', () => {
+  assert.equal(percent(0.999, 'fa'), '۹۹٪');
+  assert.equal(percent(0.5, 'ar'), '٥٠٪');
+  assert.equal(percent(1.2, 'en'), '100%');
 });
 
 test('times', () => {
-  assert.equal(clock(75.9), '۱:۱۵');
-  assert.equal(clock(3675), '۱:۰۱:۱۵');
-  assert.equal(clock(-1), '۰:۰۰');
+  assert.equal(clock(75.9, 'fa'), '۰۱:۱۵');
+  assert.equal(clock(3675, 'en'), '1:01:15');
+  assert.equal(clock(-1, 'ar'), '٠٠:٠٠');
 });

@@ -3,7 +3,7 @@
 
 Screenshots go to the log as base64 JPEG, in lines starting with SHOT.
 """
-import base64, re, subprocess, sys, tempfile, time, xml.etree.ElementTree as ET
+import base64, os, re, subprocess, sys, tempfile, time, xml.etree.ElementTree as ET
 
 APP = "org.montazar.nutqo"
 refs = dict(l.rstrip("\n").split("\t") for l in open("test-data/refs.tsv", encoding="utf-8"))
@@ -51,15 +51,27 @@ def wait(what, seconds=30):
 
 def tap(what, seconds=30):
     n = wait(what, seconds)
-    a, b, c, d = map(int, re.findall(r"\d+", n["bounds"]))
-    shell(f"input tap {(a + c) // 2} {(b + d) // 2}")
+    x, y = middle(n)
+    shell(f"input tap {x} {y}")
     time.sleep(0.7)
+    return x, y
 
 
-def press_stop():
-    """The round stop button, by its place: the screen moves too much to be read then."""
-    w, h = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
-    shell(f"input tap {w // 2} {round(h * 0.845)}")
+def middle(n):
+    a, b, c, d = map(int, re.findall(r"\d+", n["bounds"]))
+    return (a + c) // 2, (b + d) // 2
+
+
+def side(what):
+    """On which half of the screen something stands."""
+    w = int(re.findall(r"(\d+)x\d+", shell("wm size"))[-1])
+    return "left" if middle(wait(what))[0] < w / 2 else "right"
+
+
+def check(ok, message):
+    if not ok:
+        shot("failed")
+        raise SystemExit("FAILED: " + message)
 
 
 def confirm():
@@ -67,8 +79,7 @@ def confirm():
     time.sleep(1)
     for n in nodes():
         if n["resource-id"].endswith("button1"):
-            a, b, c, d = map(int, re.findall(r"\d+", n["bounds"]))
-            shell(f"input tap {(a + c) // 2} {(b + d) // 2}")
+            shell("input tap %d %d" % middle(n))
             time.sleep(1.5)
             return
     raise SystemExit("FAILED: no dialog")
@@ -100,102 +111,200 @@ def heard(clip, limit):
         raise SystemExit("FAILED: the text is wrong")
 
 
-assets = "modules/tinyasr/android/src/androidTest/assets"
-adb("push", f"{assets}/fa-1.mp3", "/sdcard/Download/fa-1.mp3")
-shell("cmd media.scan 2>/dev/null; am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/fa-1.mp3")
+def start():
+    shell(f"am start -W -n {APP}/.MainActivity")
 
-step("first start")
-shell(f"am start -W -n {APP}/.MainActivity")
-wait("^دانلود$", 60)
-shot("first-start")
-if "--only-start" in sys.argv:  # the rest needs the dialogs and tools of newer Android versions
+
+def pick(name):
+    """Picks a sound file in the phone's own file list."""
+    time.sleep(2)
+    file = "^" + re.escape(name) + "$"
+    if not find(file):
+        shot("file-picker")
+        tap("Show roots|نمایش")
+        tap("^Downloads$|^بارگیری|^التنزيلات$")
+    tap(file)
+
+
+new_apk, old_apk = "android/app/build/outputs/apk/release/app-release.apk", "test-data/old.apk"
+clips = ("fa-1.mp3", "ar-1.mp3")
+for c in clips:
+    adb("push", f"modules/tinyasr/android/src/androidTest/assets/{c}", f"/sdcard/Download/{c}")
+    shell(f"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{c}")
+old_android = "--only-start" in sys.argv  # the rest needs the dialogs and tools of newer Android versions
+
+if os.path.exists(old_apk) and not old_android:
+    step("an update keeps the models of the version before")
+    adb("install", "-r", old_apk, check=True, timeout=120)
+    start()
+    tap("^دانلود$", 60)
+    wait("یا یک فایل صوتی انتخاب کن", 180)
+    shell(f"am force-stop {APP}")
+    print(" ", adb("install", "-r", new_apk, check=True, timeout=120).decode().strip())
+    print(" ", re.findall(r"versionName=\S+", shell(f"dumpsys package {APP}"))[:1])
+    start()
+    tap("^فارسی$", 60)
+    wait("^آمادهٔ ضبط$", 60)
+    wait("^انتخاب مدل: فارسی$")
+    shot("after-update")
+    shell(f"pm clear {APP}")
+else:
+    adb("install", "-r", new_apk, check=True, timeout=120)
+
+step("first start: the language")
+start()
+wait("^سلام$", 60)
+shot("welcome")
+tap("^فارسی$")
+wait("^برای شروع یک مدل دانلود کنید$", 60)
+shot("fa-no-model")
+check(side("^انتخاب مدل") == "right" and side("^تنظیمات$") == "left", "Persian is not laid out from right to left")
+shell(f"am force-stop {APP}")
+start()
+wait("^برای شروع یک مدل دانلود کنید$", 60)  # not asked again
+check(side("^انتخاب مدل") == "right", "the layout did not last")
+if old_android:
     raise SystemExit(0)
 
 step("download, broken off by the network and gone on")
 # a slow connection: 1 MB a second (Android 13 and newer)
 shell("settings put global ingress_rate_limit_bytes_per_second 1000000")
 time.sleep(2)
-tap("^دانلود$")
+tap("^دانلود فارسی$")
 wait("٪ از")
 time.sleep(4)
 shell("svc wifi disable; svc data disable")
 wait("در انتظار اینترنت", 60)
-shot("waiting-for-network")
+shot("fa-waiting-for-network")
 shell("svc wifi enable; svc data enable")
 time.sleep(6)
-tap("^توقف$")
-wait("٪ از .* دانلود شده")
-shot("paused")
+tap("^توقف دانلود فارسی$")
+wait("متوقف در")
 shell(f"am force-stop {APP}")
-shell(f"am start -W -n {APP}/.MainActivity")
-wait("٪ از .* دانلود شده", 60)
+start()
+wait("متوقف در", 60)
 shell("settings put global ingress_rate_limit_bytes_per_second -1")
-tap("ادامهٔ دانلود")
-wait("یا یک فایل صوتی انتخاب کن", 180)
-shot("ready")
+tap("^ادامهٔ دانلود فارسی$")
+wait("^آمادهٔ ضبط$", 180)
+shot("fa-ready")
 
 step("a sound file")
-tap("^فایل صوتی$")
-time.sleep(2)
-if not find(r"^fa-1\.mp3$"):
-    shot("file-picker")
-    tap("Show roots|نمایش")
-    tap("^Downloads$")
-tap(r"^fa-1\.mp3$")
-wait("^کپی$", 90)
+tap("^افزودن فایل صوتی$")
+pick("fa-1.mp3")
+wait("^کپی متن$", 90)
 heard("fa-1.wav", 0.8)
-shot("file-text")
-tap("^کپی$")
-tap("^اشتراک$")
+tap("^کپی متن$")
+shot("fa-file-text")
+tap("^اشتراک متن$")
 time.sleep(2)
-shot("share")
+shot("fa-share")
 shell("input keyevent BACK")
 time.sleep(1)
 
+step("clearing the text, and taking that back")
+tap("^پاک کردن متن$")
+wait("^متن پاک شد$")
+shot("fa-cleared")
+tap("^برگرداندن$")
+heard("fa-1.wav", 0.8)
+tap("^پاک کردن متن$")
+
 step("live speech")
-tap("^پاک کردن$")
-confirm()
-wait("یا یک فایل صوتی انتخاب کن")
-tap("^شروع گفتار$")
+# the screen moves too much to be read while it listens, so the button's place is kept
+x, y = tap("^شروع ضبط$")
 tap("(?i)while using the app", 15)
 time.sleep(5)
 player = subprocess.Popen([sys.executable, "scripts/emulator-speak.py", "test-data/fa-2.wav"])
-time.sleep(8)
-shot("listening")
+time.sleep(6)
+shot("fa-recording")
 print("  playing ended with", player.wait())
 time.sleep(1.5)
-shot("heard-all")
-press_stop()
-wait("^شروع گفتار$", 60)
-shot("live-text")
+shell(f"input tap {x} {y}")
+wait("^کپی متن$", 60)
+shot("fa-live-text")
 heard("fa-2.wav", 0.7)
 
 step("leaving the app ends listening and keeps the text")
-tap("^شروع گفتار$")
+tap("^شروع ضبط$")
 time.sleep(4)
 shell("input keyevent HOME")
 time.sleep(3)
-shell(f"am start -W -n {APP}/.MainActivity")
-wait("^شروع گفتار$")
+start()
+wait("^کپی متن$")
 heard("fa-2.wav", 0.7)
 
-step("languages, dark theme, large text")
+step("the app in English, with the text still there")
+tap("^تنظیمات$")
+wait("^زبان برنامه$")
+shot("fa-settings")
+tap("^English$")
+wait("^Choose a model: Persian$", 60)
+heard("fa-2.wav", 0.7)
+shot("en-text")
+check(side("^Choose a model") == "left" and side("^Settings$") == "right", "English is not laid out from left to right")
+tap("^Choose a model")
+wait("^Download and manage models$")
+shot("en-model-sheet")
+tap("^Download and manage models$")
+wait("^Search by language$")
+shot("en-models")
+shell("input keyevent BACK")
+tap("^Settings$")
+wait("^App language$")
+shot("en-settings")
+
+step("the app in Arabic, with an Arabic model")
+tap("^العربية$")
+wait("^اختيار النموذج: الفارسية$", 60)
+check(side("^اختيار النموذج") == "right", "Arabic is not laid out from right to left")
+tap("^الإعدادات$")
+wait("^لغة التطبيق$")
+shot("ar-settings")
+tap("^تنزيل النماذج وإدارتها$")
+tap("^البحث عن لغة$")
+shell("input text arabic")
+shell("input keyevent BACK")  # the keyboard
+time.sleep(1)
+tap("^تنزيل العربية$")
+wait("^حذف العربية$", 180)
+shot("ar-models-found")
+shell("input keyevent BACK")
+time.sleep(1)
+shell("input keyevent BACK")
+tap("^اختيار النموذج")
+tap("^العربية$")
+wait("^الفصحى$")
+shot("ar-model-sheet")
+tap("^إغلاق$")
+wait("^اختيار النموذج: العربية$")
+tap("^مسح النص$")
+wait("^جاهز للتسجيل$")
+tap("^إضافة ملف صوتي$")
+pick("ar-1.mp3")
+wait("^نسخ النص$", 90)
+heard("ar-1.wav", 0.7)
+shot("ar-file-text")
+
+step("dark theme and large text")
 shell("cmd uimode night yes; settings put system font_scale 1.3")
 time.sleep(3)
-shot("home-dark-large")
-tap("مدیریت زبان‌ها")
-wait("^عربی$")
-shot("languages-dark-large")
+shot("ar-dark-large")
+tap("^الإعدادات$")
+wait("^لغة التطبيق$")
+shot("ar-settings-dark-large")
 shell("cmd uimode night no; settings put system font_scale 1.0")
 time.sleep(3)
-# Android restarts the screen when the text size changes, which leads back to the first page
-if not find("^حذف$"):
-    tap("مدیریت زبان‌ها")
-shot("languages")
-tap("^حذف$")
+
+step("deleting a model")
+shell(f"am force-stop {APP}")
+start()
+tap("^الإعدادات$", 60)
+tap("^تنزيل النماذج وإدارتها$")
+tap("^حذف العربية$")
 confirm()
-if find("روی گوشی است"):
-    raise SystemExit("FAILED: the model was not deleted")
+wait("^تنزيل العربية$")
 shell("input keyevent BACK")
-wait("^دانلود$")
+time.sleep(1)
+shell("input keyevent BACK")
+wait("^اختيار النموذج: الفارسية$")  # the model that is left takes over
 print("\nThe app passed.")

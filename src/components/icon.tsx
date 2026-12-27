@@ -1,30 +1,34 @@
-import { Text } from 'react-native';
+import { I18nManager, Text } from 'react-native';
 
-import { ICON_FONT, useTheme, type Theme } from '@/theme';
+import { ICON_FONT, useColors, type ColorName } from '@/theme';
 
 /** Code points in the Material Symbols font. */
 const ICONS = {
-  mic: '\ue31d',
-  file: '\ueb82',
+  add: '\ue145',
+  check: '\ue668',
+  close: '\ue5cd',
   copy: '\ue14d',
-  share: '\ue80d',
   delete: '\ue92e',
   download: '\uf090',
+  forward: I18nManager.isRTL ? '\ue5cb' : '\ue5cc',
+  external: '\ue89e',
+  info: '\ue88e',
+  open: '\ue5cf',
   pause: '\ue034',
-  language: '\ue8e2',
-  close: '\ue5cd',
-  check: '\ue668',
+  search: '\ue8b6',
+  settings: '\ue8b8',
+  share: '\ue80d',
 } as const;
 
 export type IconName = keyof typeof ICONS;
 
-export function Icon({ name, size = 24, color = 'text' }: { name: IconName; size?: number; color?: keyof Theme }) {
-  const theme = useTheme();
+export function Icon({ name, size = 24, color = 'ink' }: { name: IconName; size?: number; color?: ColorName }) {
+  const colors = useColors();
   return (
     <Text
       allowFontScaling={false}
       importantForAccessibility="no"
-      style={{ fontFamily: ICON_FONT, fontSize: size, lineHeight: size, width: size, height: size, textAlign: 'center', color: theme[color] }}>
+      style={{ fontFamily: ICON_FONT, fontSize: size, lineHeight: size, width: size, height: size, textAlign: 'center', color: colors[color] }}>
       {ICONS[name]}
     </Text>
   );

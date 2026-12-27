@@ -38,16 +38,16 @@ internal class Recognizer(private val context: Context) {
   }
 
   /**
-   * Recognizes the microphone until [stop]; blocks. [onLevel] gets the loudness ten times a second,
+   * Recognizes the microphone until [stop]; blocks. [onLevels] gets the loudness of each 0.05 s,
    * [onText] each change, [onStart] is called when the microphone is open.
    */
-  fun live(modelFile: File, lang: String, onStart: () -> Unit, onLevel: (Double) -> Unit, onText: (LiveUpdate) -> Unit) =
-    live(modelFile, lang, { Microphone.open().let { m -> Source(m.sampleRate, m::read, m::close) } }, onStart, onLevel, onText)
+  fun live(modelFile: File, lang: String, onStart: () -> Unit, onLevels: (List<Double>) -> Unit, onText: (LiveUpdate) -> Unit) =
+    live(modelFile, lang, { Microphone.open().let { m -> Source(m.sampleRate, m::read, m::close) } }, onStart, onLevels, onText)
 
   /** Where live sound comes from; tests give a recording. [read] returns null at the end. */
   class Source(val sampleRate: Int, val read: () -> FloatArray?, val close: () -> Unit)
 
-  fun live(modelFile: File, lang: String, open: () -> Source, onStart: () -> Unit, onLevel: (Double) -> Unit, onText: (LiveUpdate) -> Unit) {
+  fun live(modelFile: File, lang: String, open: () -> Source, onStart: () -> Unit, onLevels: (List<Double>) -> Unit, onText: (LiveUpdate) -> Unit) {
     var stopped = false
     val flag = object {
       @Volatile
@@ -64,7 +64,7 @@ internal class Recognizer(private val context: Context) {
         try {
           while (!flag.on) {
             val pcm = source.read() ?: break
-            onLevel(Microphone.level(pcm))
+            onLevels(Microphone.levels(pcm, 2))
             queue.put(pcm)
           }
         } catch (e: Throwable) {
