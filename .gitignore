@@ -1,0 +1,26 @@
+node_modules/
+.expo/
+dist/
+expo-env.d.ts
+*.tsbuildinfo
+.metro-health-check*
+
+# generated native projects (npx expo prebuild)
+/android
+/ios
+.kotlin/
+.gradle/
+modules/*/android/build/
+
+# built by scripts/build-engine.sh
+engine/target/
+modules/tinyasr/android/src/main/jniLibs/
+
+# never commit signing keys or local secrets
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+.env*
+.DS_Store

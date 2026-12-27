@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["nutqo"]
+exclude = ["tinyasr"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+# Unwinding stays on so that a panic becomes a Java exception instead of killing the app.
+panic = "unwind"

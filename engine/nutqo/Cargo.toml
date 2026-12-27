@@ -1,0 +1,22 @@
+[package]
+name = "nutqo-engine"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "The native side of Nutqo: tinyasr behind a small JNI interface"
+publish = false
+
+[lib]
+name = "nutqo_engine"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "nutqo-cli"
+path = "src/bin/nutqo-cli.rs"
+
+[dependencies]
+tinyasr = { path = "../tinyasr" }
+jni = { version = "0.21.1", default-features = false }
+
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+libc = "0.2"
