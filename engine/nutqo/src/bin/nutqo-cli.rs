@@ -11,7 +11,7 @@ use std::time::Instant;
 use nutqo_engine::cpu;
 use nutqo_engine::engine::{FileJob, Live, Model};
 
-/// 16-bit PCM WAV, mixed down to mono.
+/// A WAV file of 16-bit integers or 32-bit floats, mixed down to mono.
 fn read_wav(path: &str) -> Result<(u32, Vec<f32>), String> {
     let b = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
     if b.len() < 12 || &b[..4] != b"RIFF" || &b[8..12] != b"WAVE" {
@@ -24,18 +24,16 @@ fn read_wav(path: &str) -> Result<(u32, Vec<f32>), String> {
         match &b[at..at + 4] {
             b"fmt " if body.len() >= 16 => {
                 let u16_at = |i: usize| u16::from_le_bytes([body[i], body[i + 1]]);
-                if u16_at(14) != 16 {
-                    return Err(format!("{path}: only 16-bit PCM"));
-                }
-                fmt = Some((u16_at(2) as usize, u32::from_le_bytes(body[4..8].try_into().unwrap())));
+                fmt = Some((u16_at(14), u16_at(2).max(1) as usize, u32::from_le_bytes(body[4..8].try_into().unwrap())));
             }
             b"data" => {
-                let (ch, rate) = fmt.ok_or_else(|| format!("{path}: no format"))?;
-                let pcm = body
-                    .chunks_exact(2 * ch.max(1))
-                    .map(|f| f.as_chunks::<2>().0.iter().map(|s| i16::from_le_bytes([s[0], s[1]]) as f32 / 32768.0).sum::<f32>() / ch as f32)
-                    .collect();
-                return Ok((rate, pcm));
+                let (bits, channels, rate) = fmt.ok_or_else(|| format!("{path}: no format"))?;
+                let samples: Vec<f32> = match bits {
+                    16 => body.as_chunks::<2>().0.iter().map(|s| i16::from_le_bytes(*s) as f32 / 32768.0).collect(),
+                    32 => body.as_chunks::<4>().0.iter().map(|s| f32::from_le_bytes(*s)).collect(),
+                    _ => return Err(format!("{path}: {bits}-bit samples are not supported")),
+                };
+                return Ok((rate, samples.chunks_exact(channels).map(|f| f.iter().sum::<f32>() / channels as f32).collect()));
             }
             _ => {}
         }
