@@ -140,17 +140,19 @@ jobs:
       - name: Build the app and the device tests
         working-directory: android
         run: ./gradlew :app:assembleRelease :tinyasr:assembleDebugAndroidTest --console=plain -PreactNativeArchitectures=x86_64
-      - name: A microphone for the emulator
-        run: |
-          sudo apt-get install -yqq pulseaudio pulseaudio-utils > /dev/null || (sudo apt-get update -qq && sudo apt-get install -yqq pulseaudio pulseaudio-utils > /dev/null)
-          pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=voice
-          pactl set-default-sink voice; pactl set-default-source voice.monitor
-          pactl load-module module-native-protocol-tcp auth-ip-acl=127.0.0.1 auth-anonymous=1
+      - uses: actions/upload-artifact@v7
+        if: matrix.api == 34
+        with:
+          name: emulator-apks
+          retention-days: 1
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            modules/tinyasr/android/build/outputs/apk/androidTest
+      - run: |
           sudo chmod 666 /dev/kvm
+          python3 -m pip install --quiet --break-system-packages grpcio grpcio-tools
       - uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 20
-        env: { QEMU_AUDIO_DRV: pa, PULSE_SERVER: "tcp:127.0.0.1" }
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
@@ -158,5 +160,5 @@ jobs:
           profile: ${{ matrix.api == 26 && 'Nexus 5X' || 'pixel_6' }}
           ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -allow-host-audio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -grpc 8554 -no-boot-anim
           script: scripts/device-test.sh
