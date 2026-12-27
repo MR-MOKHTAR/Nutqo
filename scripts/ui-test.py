@@ -150,7 +150,11 @@ tap("^پاک کردن$")
 confirm()
 wait("یا یک فایل صوتی انتخاب کن")
 tap("^شروع گفتار$")
-tap("(?i)while using the app", 15)
+for _ in range(4):  # Android ignores taps on this dialog while it is still moving
+    tap("(?i)while using the app", 15)
+    time.sleep(1.5)
+    if not find("(?i)while using the app"):
+        break
 wait("گوش می‌دهم")
 time.sleep(1)
 player = subprocess.Popen(["paplay", "test-data/fa-2.wav"])
