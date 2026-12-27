@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
-import Animated, { FadeIn, SlideInDown, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import type { Model } from 'tinyasr';
 
 import { Button, IconButton } from '@/components/button';
@@ -16,6 +16,13 @@ import { MAX_WIDTH, radius, spacing, TOUCH, useColors } from '@/theme';
 import { useStore } from '@/utils/store';
 
 const t = strings.models;
+
+/** The sheet comes up from below. Not an `entering` animation: those miss a change of height on the way. */
+const RISE = {
+  animationName: { from: { transform: [{ translateY: 480 }] }, to: { transform: [{ translateY: 0 }] } },
+  animationDuration: 260,
+  animationTimingFunction: 'ease-out',
+} as const;
 
 /** Where the model for the next recording is chosen, over the studio. */
 export function ModelSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -38,9 +45,8 @@ function Sheet({ onClose }: { onClose: () => void }) {
     <View style={{ flex: 1, justifyContent: 'flex-end' }}>
       <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: colors.scrim }} />
       <Animated.View
-        entering={still ? FadeIn : SlideInDown.duration(260)}
         accessibilityViewIsModal
-        style={{ width: '100%', maxWidth: MAX_WIDTH, maxHeight: '85%', alignSelf: 'center', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, backgroundColor: colors.paper }}>
+        style={{ width: '100%', maxWidth: MAX_WIDTH, maxHeight: '85%', alignSelf: 'center', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, backgroundColor: colors.paper, ...(still ? null : RISE) }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingStart: spacing.xl, paddingEnd: spacing.md, paddingTop: spacing.md }}>
           <Text kind="title" accessibilityRole="header" style={{ flex: 1 }}>
             {strings.studio.chooseModel}
