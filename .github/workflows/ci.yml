@@ -49,7 +49,7 @@ jobs:
           CARGO_TARGET_THUMBV7NEON_UNKNOWN_LINUX_GNUEABIHF_LINKER=arm-linux-gnueabihf-gcc \
           CARGO_TARGET_THUMBV7NEON_UNKNOWN_LINUX_GNUEABIHF_RUSTFLAGS="-C target-feature=+crt-static" \
             cargo build --manifest-path engine/Cargo.toml --release --bin nutqo-cli --target "$target"
-          CLIPS=2 scripts/check-accuracy.sh test-data qemu-arm "engine/target/$target/release/nutqo-cli"
+          CLIPS=2 MODES=file scripts/check-accuracy.sh test-data qemu-arm "engine/target/$target/release/nutqo-cli"
       - uses: actions/upload-artifact@v7
         with:
           name: engine-test
