@@ -1,0 +1,58 @@
+name: CI
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    name: Engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: engine }
+      - run: cargo clippy --release --all-targets -- -D warnings
+        working-directory: engine
+      - run: cargo test --release
+        working-directory: engine
+      - name: Fetch models and speech
+        run: |
+          scripts/fetch-test-models.sh test-data &
+          scripts/fetch-test-clips.py test-data 12
+          wait %1
+      - name: Persian and Arabic on this machine
+        run: cargo build --manifest-path engine/Cargo.toml --release && scripts/check-accuracy.sh test-data engine/target/release/nutqo-cli
+      - name: Build the command-line tool for Android (static, so that it runs without a phone)
+        run: |
+          bin="$(echo "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin)"
+          mkdir -p test-data/android
+          for t in aarch64-linux-android:aarch64-linux-android thumbv7neon-linux-androideabi:armv7a-linux-androideabi; do
+            target="${t%%:*}"; var="CARGO_TARGET_$(echo "$target" | tr 'a-z-' 'A-Z_')"
+            rustup target add "$target"
+            env "${var}_LINKER=$bin/${t##*:}24-clang" "${var}_RUSTFLAGS=-C target-feature=+crt-static" \
+              cargo build --manifest-path engine/Cargo.toml --release --bin nutqo-cli --target "$target"
+            cp "engine/target/$target/release/nutqo-cli" "test-data/android/$target"
+          done
+      - uses: actions/upload-artifact@v7
+        with: { name: engine-test, path: "{test-data,scripts}/**", retention-days: 1 }
+
+  engine-arm64:
+    name: Android engine on ARM
+    needs: engine
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: engine-test }
+      - name: 64-bit Android build
+        run: chmod +x test-data/android/* scripts/*; scripts/check-accuracy.sh test-data test-data/android/aarch64-linux-android
+      - name: 32-bit Android build (emulated CPU)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -yqq qemu-user-static > /dev/null
+          CLIPS=2 scripts/check-accuracy.sh test-data qemu-arm-static test-data/android/thumbv7neon-linux-androideabi

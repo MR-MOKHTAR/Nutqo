@@ -34,6 +34,10 @@ unsafe fn borrow(m: &Model) -> (&'static Models, Arc<Models>) {
     (unsafe { &*Arc::as_ptr(&keep) }, keep)
 }
 
+fn resampler(in_rate: u32) -> Result<Resampler, String> {
+    Resampler::new(in_rate).ok_or_else(|| format!("unsupported sample rate: {in_rate}"))
+}
+
 /// What changed on screen after some live audio.
 #[derive(Default, Debug, PartialEq)]
 pub struct Update {
@@ -48,27 +52,35 @@ pub struct Update {
 pub struct Live {
     session: Session<'static>,
     _models: Arc<Models>,
+    resampler: Resampler,
+    pcm: Vec<f32>,
     /// All final text so far, to know whether a space is due.
     text: String,
 }
 
 impl Live {
-    pub fn new(m: &Model, lang: &str, low_cpu: bool) -> Result<Live, String> {
+    pub fn new(m: &Model, lang: &str, in_rate: u32, low_cpu: bool) -> Result<Live, String> {
+        let resampler = resampler(in_rate)?;
         let t0 = Instant::now();
         let opt = Options { clock: Some(Box::new(move || t0.elapsed().as_secs_f64())), low_cpu, ..Options::default() };
         // SAFETY: `_models` is declared after `session`; see `borrow`.
         let (models, keep) = unsafe { borrow(m) };
-        Ok(Live { session: Session::new(models, lang, opt)?, _models: keep, text: String::new() })
+        Ok(Live { session: Session::new(models, lang, opt)?, _models: keep, resampler, pcm: Vec::new(), text: String::new() })
     }
 
-    /// Feeds 16 kHz mono audio.
+    /// Feeds mono audio at the rate given to `new`.
     pub fn push(&mut self, pcm: &[f32]) -> Update {
-        let ev = self.session.push(pcm);
+        self.pcm.clear();
+        self.resampler.push(pcm, &mut self.pcm);
+        let ev = self.session.push(&self.pcm);
         self.update(ev)
     }
 
     pub fn finish(&mut self) -> Update {
-        let ev = self.session.finish();
+        self.pcm.clear();
+        self.resampler.finish(&mut self.pcm);
+        let mut ev = self.session.push(&self.pcm);
+        ev.extend(self.session.finish());
         self.update(ev)
     }
 
@@ -112,7 +124,7 @@ pub struct FileJob {
 
 impl FileJob {
     pub fn new(m: &Model, lang: &str, in_rate: u32) -> Result<FileJob, String> {
-        let resampler = Resampler::new(in_rate).ok_or_else(|| format!("unsupported sample rate: {in_rate}"))?;
+        let resampler = resampler(in_rate)?;
         // SAFETY: `_models` is declared after `job`; see `borrow`.
         let (models, keep) = unsafe { borrow(m) };
         Ok(FileJob { job: Transcription::new(models, lang, DEFAULT_BEAM)?, _models: keep, resampler, pcm: Vec::new(), text: String::new() })

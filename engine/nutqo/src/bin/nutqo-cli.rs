@@ -10,7 +10,6 @@ use std::time::Instant;
 
 use nutqo_engine::cpu;
 use nutqo_engine::engine::{FileJob, Live, Model};
-use nutqo_engine::resample::Resampler;
 
 /// 16-bit PCM WAV, mixed down to mono.
 fn read_wav(path: &str) -> Result<(u32, Vec<f32>), String> {
@@ -34,7 +33,7 @@ fn read_wav(path: &str) -> Result<(u32, Vec<f32>), String> {
                 let (ch, rate) = fmt.ok_or_else(|| format!("{path}: no format"))?;
                 let pcm = body
                     .chunks_exact(2 * ch.max(1))
-                    .map(|f| f.chunks_exact(2).map(|s| i16::from_le_bytes([s[0], s[1]]) as f32 / 32768.0).sum::<f32>() / ch as f32)
+                    .map(|f| f.as_chunks::<2>().0.iter().map(|s| i16::from_le_bytes([s[0], s[1]]) as f32 / 32768.0).sum::<f32>() / ch as f32)
                     .collect();
                 return Ok((rate, pcm));
             }
@@ -59,12 +58,8 @@ fn run() -> Result<(), String> {
         let secs = pcm.len() as f32 / rate as f32;
         let t = Instant::now();
         let text = if mode == "live" {
-            let mut s = Live::new(&model, lang, false)?;
-            let mut r = Resampler::new(rate).ok_or("unsupported sample rate")?;
-            let mut x = Vec::new();
-            r.push(&pcm, &mut x);
-            r.finish(&mut x);
-            for c in x.chunks(1_600) {
+            let mut s = Live::new(&model, lang, rate, false)?;
+            for c in pcm.chunks(rate as usize / 10) {
                 s.push(c);
             }
             s.finish();

@@ -103,14 +103,17 @@ pub extern "system" fn Java_expo_modules_tinyasr_NativeEngine_modelLanguages(mut
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_expo_modules_tinyasr_NativeEngine_freeModel(mut env: JNIEnv, _: JClass, model: jlong) {
-    guard(&mut env, (), |_| Ok(unsafe { free::<Model>(model) }))
+    guard(&mut env, (), |_| {
+        let _: () = unsafe { free::<Model>(model) };
+        Ok(())
+    })
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_expo_modules_tinyasr_NativeEngine_liveNew(mut env: JNIEnv, _: JClass, model: jlong, lang: JString, low_cpu: jboolean) -> jlong {
+pub extern "system" fn Java_expo_modules_tinyasr_NativeEngine_liveNew(mut env: JNIEnv, _: JClass, model: jlong, lang: JString, sample_rate: jint, low_cpu: jboolean) -> jlong {
     guard(&mut env, 0, |env| {
         let lang = string(env, &lang)?;
-        Live::new(unsafe { at::<Model>(model) }?, &lang, low_cpu != 0).map(boxed)
+        Live::new(unsafe { at::<Model>(model) }?, &lang, sample_rate.max(0) as u32, low_cpu != 0).map(boxed)
     })
 }
 
@@ -133,7 +136,10 @@ pub extern "system" fn Java_expo_modules_tinyasr_NativeEngine_liveFinish(mut env
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_expo_modules_tinyasr_NativeEngine_liveFree(mut env: JNIEnv, _: JClass, live: jlong) {
-    guard(&mut env, (), |_| Ok(unsafe { free::<Live>(live) }))
+    guard(&mut env, (), |_| {
+        let _: () = unsafe { free::<Live>(live) };
+        Ok(())
+    })
 }
 
 #[unsafe(no_mangle)]
@@ -177,5 +183,8 @@ pub extern "system" fn Java_expo_modules_tinyasr_NativeEngine_filePosition(mut e
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_expo_modules_tinyasr_NativeEngine_fileFree(mut env: JNIEnv, _: JClass, file: jlong) {
-    guard(&mut env, (), |_| Ok(unsafe { free::<FileJob>(file) }))
+    guard(&mut env, (), |_| {
+        let _: () = unsafe { free::<FileJob>(file) };
+        Ok(())
+    })
 }
