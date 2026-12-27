@@ -4,7 +4,11 @@
   <!-- to offer newer versions of the app itself -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <uses-feature android:name="android.hardware.microphone" android:required="false" />
-  <application>
+  <!--
+    Android 14 and newer watch the memory of about one start of an app in a hundred (GWP-ASan). That
+    walks the stack of whoever frees memory, and runs off the small stacks of Hermes: the app crashes.
+  -->
+  <application android:gwpAsanMode="never">
     <provider
       android:name=".UpdateFileProvider"
       android:authorities="${applicationId}.nutqo.updates"

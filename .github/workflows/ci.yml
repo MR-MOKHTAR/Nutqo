@@ -103,6 +103,7 @@ jobs:
           for apk in "$RUNNER_TEMP"/apk/*.apk; do
             ls -l "$apk"; sha256sum "$apk"
             "$tools/aapt2" dump badging "$apk" | grep -E "^package|sdkVersion|targetSdk|native-code|uses-permission|application-label:"
+            "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" | grep gwpAsanMode
             unzip -l "$apk" | grep -E "nutqo_engine|assets/tinyasr|index.android.bundle"
             [ "$(unzip -l "$apk" | grep -c 'lib/.*/libnutqo_engine.so')" = 1 ]
             ! unzip -p "$apk" assets/index.android.bundle | grep -q 10.0.2.2 # the address of the emulator tests
