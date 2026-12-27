@@ -36,6 +36,8 @@ class ModelStoreTest {
     var ranges = true
     var status = 0
     var hang = false
+    /** Changes the settings before the n-th request (from 1) is answered. */
+    var beforeRequest: Server.(Int) -> Unit = {}
     val starts: MutableList<Int> = Collections.synchronizedList(mutableListOf())
     private val open = Collections.synchronizedList(mutableListOf<Socket>())
     private val socket = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
@@ -55,6 +57,7 @@ class ModelStoreTest {
       val lines = s.getInputStream().bufferedReader().let { r -> generateSequence { r.readLine()?.takeIf(String::isNotEmpty) }.toList() }
       val from = lines.firstNotNullOfOrNull { Regex("(?i)range: bytes=(\\d+)-").matchEntire(it)?.groupValues?.get(1)?.toInt() }
       starts += from ?: 0
+      beforeRequest(starts.size)
       val out = s.getOutputStream()
       if (status != 0) {
         out.write("HTTP/1.1 $status No\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
@@ -151,13 +154,15 @@ class ModelStoreTest {
   @Test
   fun startsOverWithAServerWithoutRanges() {
     server.cutAfter = 100_000
-    val s = store()
-    thread { runCatching { s.download(spec(server)) { _, _, _ -> } } }.let { t ->
-      while (s.partialBytes(spec(server)) < 100_000) Thread.sleep(5)
-      server.ranges = false
-      server.cutAfter = Int.MAX_VALUE
-      t.join(5_000)
+    server.beforeRequest = { n ->
+      if (n == 2) {
+        ranges = false
+        cutAfter = Int.MAX_VALUE
+      }
     }
+    val s = store()
+    s.download(spec(server)) { _, _, _ -> }
+    assertEquals(listOf(0, 100_000), server.starts)
     assertArrayEquals(raw, s.file(spec(server)).readBytes())
   }
 
@@ -165,11 +170,9 @@ class ModelStoreTest {
   fun givesUpWithoutLosingWhatArrived() {
     val s = store()
     server.cutAfter = 50_000
-    val t = thread { assertEquals("network", failure { s.download(spec(server)) { _, _, _ -> } }) }
-    while (s.partialBytes(spec(server)) < 50_000) Thread.sleep(5)
-    server.status = 503
-    t.join(5_000)
-    assertTrue(s.partialBytes(spec(server)) >= 50_000)
+    server.beforeRequest = { n -> if (n == 3) status = 503 }
+    assertEquals("network", failure { s.download(spec(server)) { _, _, _ -> } })
+    assertEquals(100_000L, s.partialBytes(spec(server)))
     assertTrue(sleeps.isNotEmpty() && sleeps.all { it in 1_000..15_000 })
   }
 

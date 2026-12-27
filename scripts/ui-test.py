@@ -101,6 +101,8 @@ step("first start")
 shell(f"am start -W -n {APP}/.MainActivity")
 wait("^دانلود$", 60)
 shot("first-start")
+if "--only-start" in sys.argv:  # the rest needs the dialogs and tools of newer Android versions
+    raise SystemExit(0)
 
 step("download, broken off by the network and gone on")
 adb("emu", "network", "speed", "12000:12000")

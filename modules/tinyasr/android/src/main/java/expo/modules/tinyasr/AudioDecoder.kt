@@ -6,6 +6,7 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import java.nio.Buffer
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -80,7 +81,9 @@ internal class AudioDecoder(context: Context, uri: Uri) : AutoCloseable {
       } else if (o >= 0) {
         if (info.size > 0) {
           val b = codec.getOutputBuffer(o)!!
-          b.position(info.offset).limit(info.offset + info.size)
+          // as a plain Buffer: ByteBuffer's own versions of these are missing before Android 10
+          (b as Buffer).position(info.offset)
+          (b as Buffer).limit(info.offset + info.size)
           val channels = out.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
           val encoding = if (out.containsKey(MediaFormat.KEY_PCM_ENCODING)) out.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
           val frames = info.size / (bytesPerSample(encoding) * channels)
