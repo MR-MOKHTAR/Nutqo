@@ -102,6 +102,14 @@ def shot(name):
         print(f"SHOT {name} " + base64.b64encode(open(d + "/a.jpg", "rb").read()).decode())
 
 
+def check_buttons(where):
+    """The phone's own buttons at the bottom must stand out from what the app draws under them."""
+    png = adb("exec-out", "screencap", "-p")
+    grey = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-vf", "crop=240:110:(iw-ow)/2:ih-118,format=gray", "-f", "rawvideo", "-"], input=png, capture_output=True).stdout
+    print("  contrast of the phone's buttons:", max(grey) - min(grey))
+    check(max(grey) - min(grey) > 80, f"the phone's buttons cannot be seen on {where}")
+
+
 def step(s):
     print(f"\n# {s}")
 
@@ -156,6 +164,7 @@ if os.path.exists(old_apk) and not old_android:
     wait("^آمادهٔ ضبط$", 60)
     wait("^انتخاب مدل: فارسی$")
     shot("after-update")
+    check_buttons("the studio")
     shell(f"pm clear {APP}")
 else:
     adb("install", "-r", new_apk, check=True, timeout=120)
@@ -247,6 +256,7 @@ step("the app in English, with the text still there")
 tap("^تنظیمات$")
 wait("^زبان برنامه$")
 shot("fa-settings")
+check_buttons("the settings")
 tap("^English$")
 wait("^Choose a model: Persian$", 60)
 heard("fa-2.wav", 0.7)
@@ -255,9 +265,11 @@ check(side("^Choose a model") == "left" and side("^Settings$") == "right", "Engl
 tap("^Choose a model")
 wait("^Download and manage models$")
 shot("en-model-sheet")
+check_buttons("the model sheet")
 tap("^Download and manage models$")
 wait("^Search by language$")
 shot("en-models")
+check_buttons("the models")
 shell("input keyevent BACK")
 tap("^Settings$")
 wait("^App language$")
@@ -294,6 +306,7 @@ pick("ar-1.mp3")
 wait("^نسخ النص$", 90)
 heard("ar-1.wav", 0.7)
 shot("ar-file-text")
+check_buttons("the studio after the settings")
 
 step("dark theme and large text")
 shell("cmd uimode night yes; settings put system font_scale 1.3")
@@ -302,6 +315,7 @@ shot("ar-dark-large")
 tap("^الإعدادات$")
 wait("^لغة التطبيق$")
 shot("ar-settings-dark-large")
+check_buttons("the dark settings")
 shell("cmd uimode night no; settings put system font_scale 1.0")
 time.sleep(3)
 

@@ -1,5 +1,4 @@
 import Constants from 'expo-constants';
-import { NavigationBar } from 'expo-navigation-bar';
 import { useRouter } from 'expo-router';
 import { type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
@@ -29,7 +28,6 @@ export function Settings() {
 
   return (
     <ScrollView style={{ marginBottom: insets.bottom }} contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl, gap: spacing.xl, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' }}>
-      <NavigationBar style="auto" />
       <Section title={t.language}>
         <LanguageSwitch />
       </Section>

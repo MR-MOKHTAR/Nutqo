@@ -1,4 +1,5 @@
-import { Stack } from 'expo-router';
+import { NavigationBar } from 'expo-navigation-bar';
+import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -15,12 +16,15 @@ void startModels().finally(() => SplashScreen.hide());
 
 export default function RootLayout() {
   const colors = useColors();
+  const path = usePathname();
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.paper);
   }, [colors.paper]);
   return (
     <>
       <StatusBar style="auto" />
+      {/* set here and not in the screens: a screen below another one can take effect again after it */}
+      <NavigationBar style={path === '/' ? 'light' : 'auto'} />
       <Stack
         screenOptions={{
           contentStyle: { backgroundColor: colors.paper },

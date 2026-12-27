@@ -1,4 +1,3 @@
-import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
@@ -17,7 +16,6 @@ export function Welcome() {
   return (
     <View style={{ flex: 1, backgroundColor: consoleColor }}>
       <StatusBar style="light" />
-      <NavigationBar style="light" />
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.xl, gap: spacing.xxl, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
         <View style={{ alignItems: 'center', gap: spacing.sm }}>
           <Image accessibilityIgnoresInvertColors source={require('../../../assets/splash.png')} style={{ width: 96, height: 96 }} />
