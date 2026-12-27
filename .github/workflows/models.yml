@@ -1,0 +1,25 @@
+name: Models
+# Checks the published models; run it when the catalog should follow a new TinyASR release.
+on:
+  workflow_dispatch:
+  push:
+    paths: [scripts/make-catalog.py, .github/workflows/models.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        models:
+          - fa ar en-fa en-es-it-pt en-ru-uk en-km
+          - ku tg tr-az hi-mr-ur fr-de he am
+          - bg-sr-hr-bs-sl-mk be bn el gu-bn-pa-si-or-as
+          - hu-fi-et id-ms ja ka-hy kk-ky ko lt-lv
+          - mn my nl-sv-no-da-is-af pl-cs-sk ro-sq th-lo
+          - ta-te-kn-ml tk tt-ba uz vi yue zh
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo build --manifest-path engine/Cargo.toml --release --bin nutqo-cli
+      - run: scripts/make-catalog.py engine/target/release/nutqo-cli modules/tinyasr/android/src/main/assets/tinyasr work ${{ matrix.models }}
