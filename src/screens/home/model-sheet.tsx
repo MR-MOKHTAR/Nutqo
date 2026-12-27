@@ -1,12 +1,11 @@
-import { NavigationBar } from 'expo-navigation-bar';
 import { useRouter } from 'expo-router';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, SlideInDown, useReducedMotion } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Model } from 'tinyasr';
 
 import { Button, IconButton } from '@/components/button';
 import { Card } from '@/components/card';
+import { Foot } from '@/components/foot';
 import { Icon } from '@/components/icon';
 import { ModelRow } from '@/components/model-row';
 import { Text } from '@/components/text';
@@ -29,7 +28,6 @@ export function ModelSheet({ visible, onClose }: { visible: boolean; onClose: ()
 
 function Sheet({ onClose }: { onClose: () => void }) {
   const colors = useColors();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const still = useReducedMotion();
   const { selected, models: all, langs } = useStore(models);
@@ -38,7 +36,6 @@ function Sheet({ onClose }: { onClose: () => void }) {
 
   return (
     <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-      <NavigationBar style="auto" />
       <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: colors.scrim }} />
       <Animated.View
         entering={still ? FadeIn : SlideInDown.duration(260)}
@@ -50,7 +47,7 @@ function Sheet({ onClose }: { onClose: () => void }) {
           </Text>
           <IconButton icon="close" color="muted" label={strings.close} onPress={onClose} />
         </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: insets.bottom + spacing.lg, gap: spacing.lg }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.lg }}>
           {installed.length > 0 && (
             <Card>
               {installed.map((m) => (
@@ -81,6 +78,7 @@ function Sheet({ onClose }: { onClose: () => void }) {
             }}
           />
         </ScrollView>
+        <Foot />
       </Animated.View>
     </View>
   );

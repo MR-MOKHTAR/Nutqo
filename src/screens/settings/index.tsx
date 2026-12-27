@@ -2,9 +2,9 @@ import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/card';
+import { Foot } from '@/components/foot';
 import { Icon, type IconName } from '@/components/icon';
 import { Text } from '@/components/text';
 import { language, strings } from '@/i18n';
@@ -21,37 +21,39 @@ const t = strings.settings;
 
 export function Settings() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { models: all } = useStore(models);
   const installed = MODELS.filter((m) => all[m.id].status === 'installed');
   const size = sizeText(installed.reduce((sum, m) => sum + m.size, 0));
 
   return (
-    <ScrollView style={{ marginBottom: insets.bottom }} contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl, gap: spacing.xl, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' }}>
-      <Section title={t.language}>
-        <LanguageSwitch />
-      </Section>
-      <Section title={t.models}>
-        <Card>
-          <Row
-            title={strings.models.manage}
-            detail={installed.length > 0 ? strings.models.summary(digits(installed.length, language), size) : strings.models.none}
-            icon="forward"
-            onPress={() => router.push('/models')}
-          />
-        </Card>
-      </Section>
-      <Section title={t.about}>
-        <Card>
-          <Row title={t.version} detail={digits(Constants.expoConfig?.version ?? '', language)} />
-          <Row title={t.source} icon="external" onPress={() => void Linking.openURL('https://github.com/MR-MOKHTAR/Nutqo')} />
-          <Row title={t.engine} icon="external" onPress={() => void Linking.openURL('https://huggingface.co/TelegramMessenger/TinyASR')} />
-        </Card>
-        <Text kind="small" color="muted" style={{ paddingHorizontal: spacing.sm }}>
-          {t.license}
-        </Text>
-      </Section>
-    </ScrollView>
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl, gap: spacing.xl, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' }}>
+        <Section title={t.language}>
+          <LanguageSwitch />
+        </Section>
+        <Section title={t.models}>
+          <Card>
+            <Row
+              title={strings.models.manage}
+              detail={installed.length > 0 ? strings.models.summary(digits(installed.length, language), size) : strings.models.none}
+              icon="forward"
+              onPress={() => router.push('/models')}
+            />
+          </Card>
+        </Section>
+        <Section title={t.about}>
+          <Card>
+            <Row title={t.version} detail={digits(Constants.expoConfig?.version ?? '', language)} />
+            <Row title={t.source} icon="external" onPress={() => void Linking.openURL('https://github.com/MR-MOKHTAR/Nutqo')} />
+            <Row title={t.engine} icon="external" onPress={() => void Linking.openURL('https://huggingface.co/TelegramMessenger/TinyASR')} />
+          </Card>
+          <Text kind="small" color="muted" style={{ paddingHorizontal: spacing.sm }}>
+            {t.license}
+          </Text>
+        </Section>
+      </ScrollView>
+      <Foot />
+    </View>
   );
 }
 

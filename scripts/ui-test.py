@@ -40,6 +40,11 @@ def wait(what, seconds=30):
     end = time.time() + seconds
     while time.time() < end:
         n = find(what)
+        if not n and (hung := find("^Wait$")):  # the emulator's own home screen hangs now and then and covers the app
+            if find("Nutqo isn't responding"):
+                break
+            print("  the emulator says something does not respond; waiting")
+            shell("input tap %d %d" % middle(hung))
         if n:
             print("  sees:", (n["text"] or n["content-desc"])[:100])
             return n
