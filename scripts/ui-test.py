@@ -188,6 +188,9 @@ wait("^عربی$")
 shot("languages-dark-large")
 shell("cmd uimode night no; settings put system font_scale 1.0")
 time.sleep(3)
+# Android restarts the screen when the text size changes, which leads back to the first page
+if not find("^حذف$"):
+    tap("مدیریت زبان‌ها")
 shot("languages")
 tap("^حذف$")
 confirm()

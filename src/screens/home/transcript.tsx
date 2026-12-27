@@ -6,11 +6,14 @@ import { recognition } from '@/speech/recognition';
 import { blocks } from '@/speech/transcript';
 import { useStore } from '@/utils/store';
 
+/** Keeps a line right-to-left when it starts with a Latin word or a number. */
+const RTL = '\u200f';
+
 /** `solid`: how much of the text is final; the rest is shown paler. */
 const Block = memo(function Block({ text, solid }: { text: string; solid: number }) {
   return (
     <Text selectable style={{ fontSize: 18, lineHeight: 34 }}>
-      {text.slice(0, solid)}
+      {RTL + text.slice(0, solid)}
       {solid < text.length && <Text color="muted" style={{ fontSize: 18, lineHeight: 34 }}>{text.slice(solid)}</Text>}
     </Text>
   );

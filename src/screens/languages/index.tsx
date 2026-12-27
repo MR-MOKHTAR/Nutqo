@@ -18,7 +18,7 @@ export function Languages() {
       ))}
       <View style={{ paddingTop: 16, alignItems: 'flex-start' }}>
         <Text kind="small" color="muted">
-          Nutqo نرم‌افزار آزاد است و با لایسنس GPL نسخهٔ ۳ یا بالاتر منتشر می‌شود. موتور و مدل‌ها از پروژهٔ متن‌باز TinyASR هستند.
+          اپ Nutqo نرم‌افزار آزاد است و با لایسنس GPL نسخهٔ ۳ یا بالاتر منتشر می‌شود. موتور و مدل‌ها از پروژهٔ متن‌باز TinyASR هستند.
         </Text>
         <Button kind="plain" label="کد Nutqo" onPress={() => void Linking.openURL('https://github.com/MR-MOKHTAR/Nutqo')} />
         <Button kind="plain" label="کد و مدل‌های TinyASR" onPress={() => void Linking.openURL('https://github.com/dkaraush/tinyasr')} />
