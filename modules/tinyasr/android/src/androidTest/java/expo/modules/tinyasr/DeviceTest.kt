@@ -131,15 +131,24 @@ class DeviceTest {
   fun stopsAndRefusesASecondRecognition() {
     val recognizer = Recognizer(context)
     val model = installed("fa")
-    val first = thread {
-      assertEquals("cancelled", code {
-        recognizer.file(model, "fa", Uri.fromFile(clip("fa-0.wav"))) { _, _, _ -> recognizer.stop() }
-      })
+    val long = Uri.fromFile(clip("fa-0.wav"))
+    val other = Uri.fromFile(clip("fa-1.mp3"))
+    var first: Throwable? = null
+    var second: Throwable? = null
+    // the second one is tried while the first is surely at work: from inside it
+    val t = thread {
+      first = runCatching {
+        recognizer.file(model, "fa", long) { _, _, _ ->
+          if (second == null) {
+            second = runCatching { recognizer.file(model, "fa", other) { _, _, _ -> } }.exceptionOrNull() ?: AssertionError("no error")
+            recognizer.stop()
+          }
+        }
+      }.exceptionOrNull()
     }
-    while (!recognizer.isBusy) Thread.sleep(1)
-    val second = runCatching { recognizer.file(model, "fa", Uri.fromFile(clip("fa-1.wav"))) { _, _, _ -> } }.exceptionOrNull()
-    assertEquals("busy", (second as? TinyAsrException)?.code)
-    first.join()
+    t.join(30_000)
+    assertEquals("busy", (second as? TinyAsrException)?.code ?: second.toString())
+    assertEquals("cancelled", (first as? TinyAsrException)?.code ?: first.toString())
     assertFalse(recognizer.isBusy)
   }
 

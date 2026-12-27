@@ -46,7 +46,7 @@ export function Home() {
         <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 32 }}>
           {ready && (
             <Text color="muted" style={{ textAlign: 'center' }}>
-              دکمهٔ میکروفون را بزن و حرف بزن، یا یک فایل صوتی انتخاب کن.
+              «شروع گفتار» را بزن و حرف بزن، یا یک فایل صوتی انتخاب کن.
             </Text>
           )}
         </View>
