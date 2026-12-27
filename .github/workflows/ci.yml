@@ -41,7 +41,12 @@ jobs:
             cp "engine/target/$target/release/nutqo-cli" "test-data/android/$target"
           done
       - uses: actions/upload-artifact@v7
-        with: { name: engine-test, path: "{test-data,scripts}/**", retention-days: 1 }
+        with:
+          name: engine-test
+          retention-days: 1
+          path: |
+            test-data
+            scripts
 
   engine-arm64:
     name: Android engine on ARM
