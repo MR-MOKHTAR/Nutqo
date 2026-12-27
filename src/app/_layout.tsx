@@ -9,10 +9,12 @@ import { strings } from '@/i18n';
 import { startModels } from '@/models/models';
 import { startRecognition } from '@/speech/recognition';
 import { FONT, useColors } from '@/theme';
+import { startUpdates } from '@/updates/updates';
 
 void SplashScreen.preventAutoHideAsync();
 startRecognition();
 void startModels().finally(() => SplashScreen.hide());
+void startUpdates();
 
 export default function RootLayout() {
   const colors = useColors();

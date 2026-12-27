@@ -105,6 +105,7 @@ jobs:
             "$tools/aapt2" dump badging "$apk" | grep -E "^package|sdkVersion|targetSdk|native-code|uses-permission|application-label:"
             unzip -l "$apk" | grep -E "nutqo_engine|assets/tinyasr|index.android.bundle"
             [ "$(unzip -l "$apk" | grep -c 'lib/.*/libnutqo_engine.so')" = 1 ]
+            ! unzip -p "$apk" assets/index.android.bundle | grep -q 10.0.2.2 # the address of the emulator tests
             "$tools/zipalign" -c -P 16 4 "$apk"
             "$tools/apksigner" verify --print-certs "$apk" | head -2
           done
@@ -138,6 +139,27 @@ jobs:
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -yqq ffmpeg > /dev/null)
           scripts/fetch-test-clips.py test-data 4 && scripts/make-device-test-assets.sh test-data
       - run: npx expo prebuild --platform android --no-install
+      - name: Let this build look for updates on the machine that runs the emulator
+        run: |
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
+          grep -c usesCleartextTraffic android/app/src/main/AndroidManifest.xml
+          echo "EXPO_PUBLIC_RELEASES_URL=http://10.0.2.2:8765/latest" >> "$GITHUB_ENV"
+      - name: Build a later version to update to, and one signed with another key
+        if: matrix.api == 34
+        run: |
+          cp android/app/build.gradle "$RUNNER_TEMP/build.gradle"
+          sed -i -E 's/versionCode [0-9]+/versionCode 999/; s/versionName "[^"]+"/versionName "9.9.9"/' android/app/build.gradle
+          (cd android && ./gradlew :app:assembleRelease --console=plain -PreactNativeArchitectures=x86_64)
+          cp android/app/build/outputs/apk/release/app-release.apk test-data/next.apk
+          cp "$RUNNER_TEMP/build.gradle" android/app/build.gradle
+          keytool -genkeypair -keystore "$RUNNER_TEMP/other.jks" -storepass throwaway -alias other -keyalg RSA -dname CN=other
+          apksigner="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
+          other=(--ks "$RUNNER_TEMP/other.jks" --ks-pass pass:throwaway)
+          debug=(--ks android/app/debug.keystore --ks-pass pass:android)
+          "$apksigner" sign "${other[@]}" --out test-data/other-key.apk test-data/next.apk
+          # one that hands over from the first key to the second
+          "$apksigner" rotate --out "$RUNNER_TEMP/lineage" --old-signer "${debug[@]}" --new-signer "${other[@]}"
+          "$apksigner" sign "${debug[@]}" --next-signer "${other[@]}" --lineage "$RUNNER_TEMP/lineage" --rotation-min-sdk-version 28 --out test-data/handover.apk test-data/next.apk
       - name: Build the app and the device tests
         working-directory: android
         run: ./gradlew :app:assembleRelease :tinyasr:assembleDebugAndroidTest --console=plain -PreactNativeArchitectures=x86_64
@@ -150,12 +172,12 @@ jobs:
             android/app/build/outputs/apk/release/app-release.apk
             modules/tinyasr/android/build/outputs/apk/androidTest
       # its run keeps that file only for a while; without it the test of the update is left out
-      - name: Fetch version 0.2.0, to update from
+      - name: Fetch version 0.3.0, to update from
         if: matrix.api == 34
         continue-on-error: true
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh run download 52174054993 --repo "$GITHUB_REPOSITORY" --name emulator-apks --dir "$RUNNER_TEMP/old"
+          gh run download 52185585672 --repo "$GITHUB_REPOSITORY" --name emulator-apks --dir "$RUNNER_TEMP/old"
           cp "$(find "$RUNNER_TEMP/old" -name app-release.apk)" test-data/old.apk
       - run: |
           sudo chmod 666 /dev/kvm

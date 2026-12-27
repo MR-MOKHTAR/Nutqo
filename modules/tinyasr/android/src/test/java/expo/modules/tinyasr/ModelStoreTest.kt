@@ -2,11 +2,7 @@ package expo.modules.tinyasr
 
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.net.InetAddress
-import java.net.ServerSocket
-import java.net.Socket
 import java.security.MessageDigest
-import java.util.Collections
 import java.util.Random
 import java.util.zip.GZIPOutputStream
 import kotlin.concurrent.thread
@@ -30,63 +26,16 @@ class ModelStoreTest {
 
   private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 
-  /** An HTTP server that can break off after [cutAfter] bytes of a body, ignore ranges or answer [status]. */
-  private inner class Server(var body: ByteArray = gz) : AutoCloseable {
-    var cutAfter = Int.MAX_VALUE
-    var ranges = true
-    var status = 0
-    var hang = false
-    /** Changes the settings before the n-th request (from 1) is answered. */
-    var beforeRequest: Server.(Int) -> Unit = {}
-    val starts: MutableList<Int> = Collections.synchronizedList(mutableListOf())
-    private val open = Collections.synchronizedList(mutableListOf<Socket>())
-    private val socket = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
-    val url = "http://127.0.0.1:${socket.localPort}/model.gz"
-
-    init {
-      thread(isDaemon = true) {
-        while (true) {
-          val s = try { socket.accept() } catch (e: Exception) { break }
-          open += s
-          thread(isDaemon = true) { runCatching { s.use(::serve) } }
-        }
-      }
-    }
-
-    private fun serve(s: Socket) {
-      val lines = s.getInputStream().bufferedReader().let { r -> generateSequence { r.readLine()?.takeIf(String::isNotEmpty) }.toList() }
-      val from = lines.firstNotNullOfOrNull { Regex("(?i)range: bytes=(\\d+)-").matchEntire(it)?.groupValues?.get(1)?.toInt() }
-      starts += from ?: 0
-      beforeRequest(starts.size)
-      val out = s.getOutputStream()
-      if (status != 0) {
-        out.write("HTTP/1.1 $status No\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
-        return
-      }
-      val at = if (ranges) from ?: 0 else 0
-      val head = if (ranges && from != null) "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes $at-${body.size - 1}/${body.size}\r\n" else "HTTP/1.1 200 OK\r\n"
-      out.write((head + "Content-Length: ${body.size - at}\r\nConnection: close\r\n\r\n").toByteArray())
-      out.write(body, at, minOf(cutAfter, body.size - at))
-      out.flush()
-      if (hang) Thread.sleep(60_000)
-    }
-
-    override fun close() {
-      socket.close()
-      synchronized(open) { open.forEach { runCatching { it.close() } } }
-    }
-  }
-
   private lateinit var dir: File
-  private lateinit var server: Server
-  private lateinit var mirror: Server
+  private lateinit var server: TestServer
+  private lateinit var mirror: TestServer
   private val sleeps = mutableListOf<Long>()
 
   @Before
   fun start() {
     dir = folder.newFolder("models")
-    server = Server()
-    mirror = Server()
+    server = TestServer(gz)
+    mirror = TestServer(gz)
   }
 
   @After
@@ -95,9 +44,9 @@ class ModelStoreTest {
     mirror.close()
   }
 
-  private fun store() = ModelStore(dir, 2_000, 2_000, sleep = { sleeps += it })
+  private fun store() = ModelStore(dir, Downloader(dir, 2_000, 2_000, sleep = { sleeps += it }))
 
-  private fun spec(vararg servers: Server) = ModelSpec("fa", raw.size.toLong(), sha(raw), servers.map { ModelSource(it.url, gz.size.toLong(), sha(gz)) })
+  private fun spec(vararg servers: TestServer) = ModelSpec("fa", raw.size.toLong(), sha(raw), servers.map { Source(it.url, gz.size.toLong(), sha(gz)) })
 
   private fun failure(body: () -> Unit): String {
     try {
@@ -111,13 +60,13 @@ class ModelStoreTest {
 
   @Test
   fun downloadsAndUnpacks() {
-    val seen = mutableListOf<Pair<ModelStore.Phase, Long>>()
+    val seen = mutableListOf<Pair<Downloader.Phase, Long>>()
     val s = store()
     s.download(spec(server)) { phase, bytes, _ -> seen += phase to bytes }
     assertTrue(s.isInstalled(spec(server)))
     assertArrayEquals(raw, s.file(spec(server)).readBytes())
     assertEquals(1, dir.list()!!.size)
-    assertEquals(ModelStore.Phase.INSTALLING to gz.size.toLong(), seen.last())
+    assertEquals(Downloader.Phase.INSTALLING to gz.size.toLong(), seen.last())
   }
 
   @Test

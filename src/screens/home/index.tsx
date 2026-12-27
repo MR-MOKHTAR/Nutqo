@@ -8,6 +8,7 @@ import { Empty } from './empty';
 import { ModelSheet } from './model-sheet';
 import { Sidebar } from './sidebar';
 import { Transcript } from './transcript';
+import { UpdateNotice } from './update-notice';
 
 import { Banner } from '@/components/banner';
 import { IconButton } from '@/components/button';
@@ -16,7 +17,7 @@ import { conversations, openConversation, shownTitle } from '@/conversations/con
 import { language, strings } from '@/i18n';
 import { models } from '@/models/models';
 import { dismissError, recognition } from '@/speech/recognition';
-import { MAX_WIDTH, spacing, useColors } from '@/theme';
+import { spacing, useColors } from '@/theme';
 import { useStore } from '@/utils/store';
 
 export function Home() {
@@ -60,7 +61,7 @@ export function Home() {
           <IconButton icon="new" label={strings.chats.new} disabled={open === null} onPress={() => openConversation(null)} />
         </View>
         {parts.length === 0 ? <Empty ready={selected !== null} /> : <Transcript />}
-        <Problem />
+        <Notice />
         <Composer onModel={() => setChoosing(true)} />
         <ModelSheet visible={choosing} onClose={() => setChoosing(false)} />
       </View>
@@ -68,15 +69,13 @@ export function Home() {
   );
 }
 
-/** Why the last recording or file did not work. */
-function Problem() {
-  const { error } = useStore(recognition);
-  if (!error) return null;
+/** Why the last recording or file did not work, or else that there is a newer version. */
+function Notice() {
+  const { error, mode } = useStore(recognition);
+  if (!error) return mode === 'idle' ? <UpdateNotice /> : null;
   const asked = error === 'permission' || error === 'permission-blocked';
   const action = error === 'permission-blocked' ? { label: strings.permission.open, onPress: () => void Linking.openSettings() } : undefined;
   return (
-    <View style={{ width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
-      <Banner message={asked ? strings.permission.body : strings.errors[error]} action={action} onClose={dismissError} />
-    </View>
+    <Banner message={asked ? strings.permission.body : strings.errors[error]} action={action} onClose={dismissError} />
   );
 }

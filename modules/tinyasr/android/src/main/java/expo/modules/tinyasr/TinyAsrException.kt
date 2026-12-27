@@ -12,6 +12,7 @@ internal class TinyAsrException(val code: String, message: String, cause: Throwa
     const val MICROPHONE = "microphone"
     const val NO_AUDIO = "no-audio"
     const val UNREADABLE = "unreadable"
+    const val WRONG_APP = "wrong-app"
     const val ENGINE = "engine"
   }
 }

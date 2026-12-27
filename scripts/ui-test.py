@@ -3,7 +3,7 @@
 
 Screenshots go to the log as base64 JPEG, in lines starting with SHOT.
 """
-import base64, os, re, subprocess, sys, tempfile, time, xml.etree.ElementTree as ET
+import base64, hashlib, http.server, json, os, re, subprocess, sys, tempfile, threading, time, xml.etree.ElementTree as ET
 
 APP = "org.montazar.nutqo"
 refs = dict(l.rstrip("\n").split("\t") for l in open("test-data/refs.tsv", encoding="utf-8"))
@@ -181,24 +181,134 @@ for path in (f"{assets}/fa-1.mp3", f"{assets}/ar-1.mp3", "test-data/long.mp3"):
     shell(f"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://{there}")
 old_android = "--only-start" in sys.argv  # the rest needs the dialogs and tools of newer Android versions
 
-if os.path.exists(old_apk) and not old_android:
-    step("an update keeps the models and the language of the version before")
-    adb("install", "-r", old_apk, check=True, timeout=120)
+
+
+class Releases(http.server.BaseHTTPRequestHandler):
+    """Stands in for GitHub: says what the latest release is and serves its file, breaking off now and then."""
+    protocol_version = "HTTP/1.1"
+    apk = None  # nothing released
+    down = False
+    cuts = 0  # how many more answers break off
+    starts = []
+
+    def do_GET(self):
+        body, code, start = b"{}", 404, 0
+        if Releases.down:
+            self.close_connection = True
+            return self.connection.close()
+        if Releases.apk:
+            data = open(Releases.apk, "rb").read()
+            code = 200
+            if self.path == "/latest":
+                asset = {"name": "Nutqo-9.9.9-x86_64.apk", "size": len(data), "digest": "sha256:" + hashlib.sha256(data).hexdigest(), "browser_download_url": "http://10.0.2.2:8765/apk"}
+                body = json.dumps({"tag_name": "v9.9.9", "assets": [asset]}).encode()
+            else:
+                if m := re.match(r"bytes=(\d+)-", self.headers.get("Range", "")):
+                    code, start = 206, int(m[1])
+                body = data[start:]
+                Releases.starts.append(start)
+        self.send_response(code)
+        self.send_header("Content-Length", str(len(body)))
+        if code == 206:
+            self.send_header("Content-Range", f"bytes {start}-{start + len(body) - 1}/{start + len(body)}")
+        self.end_headers()
+        if Releases.cuts > 0 and self.path != "/latest":
+            Releases.cuts -= 1
+            self.wfile.write(body[: len(body) // 3])
+            self.close_connection = True
+            return
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
+threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0", 8765), Releases).serve_forever, daemon=True).start()
+
+
+def version():
+    return (re.findall(r"versionName=(\S+)", shell(f"dumpsys package {APP}")) or [""])[0]  # none while it is being replaced
+
+
+if not old_android:
+    step("an update keeps the models, the language and the conversations of the version before")
+    Releases.apk = "test-data/other-key.apk"
+    base = old_apk if os.path.exists(old_apk) else new_apk
+    adb("install", "-r", base, check=True, timeout=120)
+    print("  starts with", version())
     start()
     tap("^فارسی$", 60)
     tap("^دانلود فارسی$", 60)
     wait("^آمادهٔ ضبط$", 180)
+    tap("^افزودن فایل صوتی$")
+    pick("fa-1.mp3")
+    tap("^تبدیل به متن$")
+    wait("^کپی متن$", 90)
     shell(f"am force-stop {APP}")
-    print(" ", adb("install", "-r", new_apk, check=True, timeout=120).decode().strip())
-    print(" ", re.findall(r"versionName=\S+", shell(f"dumpsys package {APP}"))[:1])
+    print(" ", adb("install", "-r", new_apk, check=True, timeout=120).decode().strip(), version())
     start()
-    wait("^آمادهٔ ضبط$", 60)
+    wait("^کپی متن$", 60)
+    heard("fa-1.wav", 0.8)
     wait("^انتخاب مدل: فارسی$")
-    shot("after-update")
+
+    step("the app hears of a newer version by itself, but not of one signed with another key")
+    wait("^نسخهٔ ۹.۹.۹ آمده است$")
+    shot("update-notice")
     check_buttons("the studio")
-    shell(f"pm clear {APP}")
-else:
-    adb("install", "-r", new_apk, check=True, timeout=120)
+    tap("^به‌روزرسانی$")
+    wait("نسخهٔ سالم Nutqo نبود", 120)
+    shot("update-wrong-key")
+    back()
+    gone("^نسخهٔ ۹.۹.۹ آمده است$", "the notice came back for a version that cannot be used")
+
+    step("a good one, over a connection that breaks off")
+    Releases.apk, Releases.cuts, Releases.starts = "test-data/next.apk", 2, []
+    settings("^باز کردن منو$", "^تنظیمات$", "^زبان برنامه$")
+    tap("^بررسی$")
+    tap("^دانلود نسخهٔ تازه$")
+    wait("^اندروید یک بار اجازهٔ شما را", 180)
+    print("  the requests began at", Releases.starts)
+    check(len(Releases.starts) == 3 and Releases.starts[1] > 0 and Releases.starts[2] > Releases.starts[1], "the download did not go on from where it broke off")
+    shot("update-permission")
+    tap("^باز کردن آن صفحه$")
+    wait("^Allow from this source$")
+    shot("update-android-settings")
+    tap("^Allow from this source$")
+    back()
+    if not find("(?i)^update$"):  # Android may have closed the app for the new permission
+        start()
+        tap("^نصب$", 60)
+    wait("(?i)^update$")
+    shot("update-question")
+    tap("(?i)^update$")
+    end = time.time() + 90
+    while version() != "9.9.9" and time.time() < end:
+        time.sleep(2)
+    print("  now", version())
+    check(version() == "9.9.9", "the update was not installed")
+    time.sleep(3)
+    shot("update-installed")
+    start()
+    wait("^کپی متن$", 60)
+    heard("fa-1.wav", 0.8)
+    wait("^انتخاب مدل: فارسی$")
+    gone("۹.۹.۹", "the installed version is still offered")
+    settings("^باز کردن منو$", "^تنظیمات$", "^زبان برنامه$")
+    tap("^بررسی$")
+    wait("^آخرین نسخه را دارید$")
+    shot("update-current")
+
+    step("moving to another signing key without losing anything")
+    for apk, ok in (("other-key", False), ("handover", True), ("other-key", True), ("next", False)):
+        result = subprocess.run(["adb", "install", "-r", f"test-data/{apk}.apk"], capture_output=True, text=True, timeout=120)
+        print(f"  {apk}:", (result.stdout + result.stderr).strip().splitlines()[-1][:150])
+        check(("Success" in result.stdout) == ok, f"{apk} was {'refused' if ok else 'accepted'}")
+    start()
+    wait("^کپی متن$", 60)
+    heard("fa-1.wav", 0.8)
+    Releases.apk = None
+    adb("uninstall", APP)
+adb("install", "-r", new_apk, check=True, timeout=120)
 
 step("first start: the language")
 start()
@@ -355,6 +465,10 @@ step("the app in English, with the conversation still there")
 settings("^باز کردن منو$", "^تنظیمات$", "^زبان برنامه$")
 shot("fa-settings")
 check_buttons("the settings")
+Releases.down = True
+tap("^بررسی$")
+wait("^GitHub در دسترس نبود")
+Releases.down = False
 tap("^English$")
 wait("^Choose a model: Persian$", 60)
 heard("fa-1.wav", 0.8)

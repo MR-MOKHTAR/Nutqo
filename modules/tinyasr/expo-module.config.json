@@ -5,7 +5,8 @@
   "android": {
     "modules": [
       "expo.modules.tinyasr.TinyAsrModule",
-      "expo.modules.tinyasr.LayoutDirectionModule"
+      "expo.modules.tinyasr.LayoutDirectionModule",
+      "expo.modules.tinyasr.AppUpdateModule"
     ]
   }
 }

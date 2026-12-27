@@ -150,7 +150,9 @@ function Rename({ conversation: c, onClose }: { conversation: Conversation; onCl
         accessibilityLabel={t.name}
         placeholder={t.name}
         placeholderTextColor={colors.muted}
-        selectionColor={colors.accent}
+        // the title is marked when the field opens, so its letters must stay readable
+        selectionColor={colors.accentSoft}
+        cursorColor={colors.accent}
         returnKeyType="done"
         onSubmitEditing={save}
         style={{ minHeight: TOUCH, paddingHorizontal: spacing.lg, paddingVertical: 0, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, fontFamily: FONT, fontSize: type.body.fontSize, color: colors.ink }}

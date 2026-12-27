@@ -1,5 +1,5 @@
-import { type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { IconButton } from './button';
@@ -22,6 +22,11 @@ type Props = { visible: boolean; title: string; onClose: () => void; children: R
 export function Sheet({ visible, title, onClose, children }: Props) {
   const colors = useColors();
   const still = useReducedMotion();
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const listeners = [Keyboard.addListener('keyboardDidShow', () => setTyping(true)), Keyboard.addListener('keyboardDidHide', () => setTyping(false))];
+    return () => listeners.forEach((l) => l.remove());
+  }, []);
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
@@ -38,7 +43,8 @@ export function Sheet({ visible, title, onClose, children }: Props) {
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.lg }}>
             {children}
           </ScrollView>
-          <Foot />
+          {/* the keyboard covers the phone's own buttons */}
+          {!typing && <Foot />}
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>

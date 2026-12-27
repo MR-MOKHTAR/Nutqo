@@ -8,7 +8,7 @@ export type Model = {
   size: number;
   sha256: string;
   /** Where to download it (gzip), best first. */
-  sources: { url: string; size: number; sha256: string }[];
+  sources: Source[];
 };
 
 export type ModelStatus = { id: string; installed: boolean; partialBytes: number; downloading: boolean };
@@ -40,6 +40,9 @@ export type FileEvent = {
   levels: number[];
 };
 
+/** A file to download, with the size and SHA-256 it must have. */
+export type Source = { url: string; size: number; sha256: string };
+
 /** The codes errors of this module carry. */
 export type ErrorCode =
   | 'network'
@@ -52,6 +55,7 @@ export type ErrorCode =
   | 'microphone'
   | 'no-audio'
   | 'unreadable'
+  | 'wrong-app'
   | 'engine';
 
 declare class TinyAsrModule extends NativeModule<{
@@ -75,3 +79,21 @@ declare class TinyAsrModule extends NativeModule<{
 }
 
 export default requireNativeModule<TinyAsrModule>('TinyAsr');
+
+declare class AppUpdateModule extends NativeModule<{ onProgress: (event: Omit<DownloadEvent, 'id'>) => void }> {
+  getVersion(): string;
+  /** The kinds of processor code this phone runs, best first. */
+  getAbis(): string[];
+  /** What is there of an update; the files of all others are dropped. */
+  getStatus(source: Source | null): Promise<{ ready: boolean; partialBytes: number }>;
+  /** Downloads and checks a newer version, going on from an earlier unfinished download. */
+  download(source: Source): Promise<void>;
+  pause(): void;
+  /** Whether the user lets this app offer something to install. */
+  canInstall(): boolean;
+  openInstallSettings(): void;
+  /** Opens Android's own question whether to install. */
+  install(source: Source): Promise<void>;
+}
+
+export const AppUpdate = requireNativeModule<AppUpdateModule>('AppUpdate');

@@ -18,6 +18,8 @@ internal class SourceRecord : Record {
   @Field val url: String = ""
   @Field val size: Double = 0.0
   @Field val sha256: String = ""
+
+  fun source() = Source(url, size.toLong(), sha256)
 }
 
 internal class ModelRecord : Record {
@@ -26,7 +28,7 @@ internal class ModelRecord : Record {
   @Field val sha256: String = ""
   @Field val sources: List<SourceRecord> = emptyList()
 
-  fun spec() = ModelSpec(id, size.toLong(), sha256, sources.map { ModelSource(it.url, it.size.toLong(), it.sha256) })
+  fun spec() = ModelSpec(id, size.toLong(), sha256, sources.map { it.source() })
 }
 
 class TinyAsrModule : Module() {
@@ -54,17 +56,9 @@ class TinyAsrModule : Module() {
 
     AsyncFunction("download") Coroutine { model: ModelRecord ->
       blocking {
-        var last = 0L
-        var lastPhase: ModelStore.Phase? = null
-        store.download(model.spec()) { phase, bytes, total ->
-          // a few times a second is plenty for a progress bar
-          val now = System.nanoTime() / 1_000_000
-          if (phase != lastPhase || now - last >= 200) {
-            last = now
-            lastPhase = phase
-            sendEvent("onDownload", mapOf("id" to model.id, "phase" to phase.name.lowercase(), "bytes" to bytes.toDouble(), "total" to total.toDouble()))
-          }
-        }
+        store.download(model.spec(), throttled { phase, bytes, total ->
+          sendEvent("onDownload", mapOf("id" to model.id, "phase" to phase, "bytes" to bytes, "total" to total))
+        })
       }
     }
 
@@ -134,15 +128,29 @@ class TinyAsrModule : Module() {
     @Synchronized
     private fun store(context: Context) = shared ?: ModelStore(File(context.noBackupFilesDir, "models")).also { shared = it }
   }
+}
 
-  /** Runs blocking work off the main thread and gives its failures the codes the app knows. */
-  private suspend fun <T> blocking(body: () -> T): T = withContext(Dispatchers.IO) {
-    try {
-      body()
-    } catch (e: TinyAsrException) {
-      throw CodedException(e.code, e.message, e)
-    } catch (e: IOException) {
-      throw CodedException("storage", e.message, e)
+/** Passes the progress of a download on, but only as often as a progress bar needs it. */
+internal fun throttled(send: (phase: String, bytes: Double, total: Double) -> Unit): (Downloader.Phase, Long, Long) -> Unit {
+  var last = 0L
+  var lastPhase: Downloader.Phase? = null
+  return { phase, bytes, total ->
+    val now = System.nanoTime() / 1_000_000
+    if (phase != lastPhase || now - last >= 200) {
+      last = now
+      lastPhase = phase
+      send(phase.name.lowercase(), bytes.toDouble(), total.toDouble())
     }
+  }
+}
+
+/** Runs blocking work off the main thread and gives its failures the codes the app knows. */
+internal suspend fun <T> blocking(body: () -> T): T = withContext(Dispatchers.IO) {
+  try {
+    body()
+  } catch (e: TinyAsrException) {
+    throw CodedException(e.code, e.message, e)
+  } catch (e: IOException) {
+    throw CodedException("storage", e.message, e)
   }
 }

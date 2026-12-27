@@ -1,7 +1,8 @@
-import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
+
+import { Updates } from './updates';
 
 import { Card } from '@/components/card';
 import { Foot } from '@/components/foot';
@@ -14,6 +15,7 @@ import { models, runningDownloads } from '@/models/models';
 import { setAppLanguage } from '@/settings';
 import { recognition } from '@/speech/recognition';
 import { MAX_WIDTH, radius, spacing, TOUCH, useColors } from '@/theme';
+import { VERSION } from '@/updates/updates';
 import { digits } from '@/utils/format';
 import { useStore } from '@/utils/store';
 
@@ -41,9 +43,12 @@ export function Settings() {
             />
           </Card>
         </Section>
+        <Section title={strings.updates.title}>
+          <Updates />
+        </Section>
         <Section title={t.about}>
           <Card>
-            <Row title={t.version} detail={digits(Constants.expoConfig?.version ?? '', language)} />
+            <Row title={t.version} detail={digits(VERSION, language)} />
             <Row title={t.source} icon="external" onPress={() => void Linking.openURL('https://github.com/MR-MOKHTAR/Nutqo')} />
             <Row title={t.engine} icon="external" onPress={() => void Linking.openURL('https://huggingface.co/TelegramMessenger/TinyASR')} />
           </Card>

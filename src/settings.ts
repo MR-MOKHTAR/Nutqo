@@ -1,6 +1,8 @@
 import { reloadAppAsync, requireNativeModule } from 'expo';
 import { File, Paths } from 'expo-file-system';
 
+import type { Release } from '@/updates/release';
+
 export type AppLanguage = 'fa' | 'ar' | 'en';
 
 type Settings = {
@@ -13,11 +15,13 @@ type Settings = {
   resume: string[];
   /** The conversation on screen, to come back to. */
   conversation: number | null;
+  /** A newer version of the app, when one was last looked for, and the version whose notice was closed. */
+  update: { release: Release | null; checked: number; dismissed: string | null };
 };
 
 const LayoutDirection = requireNativeModule<{ set(rtl: boolean): Promise<void> }>('LayoutDirection');
 
-const DEFAULTS: Settings = { language: null, model: null, langs: {}, resume: [], conversation: null };
+const DEFAULTS: Settings = { language: null, model: null, langs: {}, resume: [], conversation: null, update: { release: null, checked: 0, dismissed: null } };
 
 const file = new File(Paths.document, 'settings.json');
 
