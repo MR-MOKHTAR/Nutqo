@@ -18,8 +18,9 @@ def shell(cmd, **k):
 
 
 def nodes():
-    for _ in range(5):
-        shell("uiautomator dump /sdcard/ui.xml")
+    """What is on screen. Empty while the screen keeps moving, as it does during live speech."""
+    for _ in range(3):
+        shell("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
         x = adb("exec-out", "cat", "/sdcard/ui.xml")
         try:
             return [n.attrib for n in ET.fromstring(x).iter("node")]
@@ -53,6 +54,12 @@ def tap(what, seconds=30):
     a, b, c, d = map(int, re.findall(r"\d+", n["bounds"]))
     shell(f"input tap {(a + c) // 2} {(b + d) // 2}")
     time.sleep(0.7)
+
+
+def press_stop():
+    """The round stop button, by its place: the screen moves too much to be read then."""
+    w, h = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
+    shell(f"input tap {w // 2} {round(h * 0.845)}")
 
 
 def confirm():
@@ -150,26 +157,22 @@ tap("^پاک کردن$")
 confirm()
 wait("یا یک فایل صوتی انتخاب کن")
 tap("^شروع گفتار$")
-for _ in range(4):  # Android ignores taps on this dialog while it is still moving
-    tap("(?i)while using the app", 15)
-    time.sleep(1.5)
-    if not find("(?i)while using the app"):
-        break
-wait("گوش می‌دهم")
-time.sleep(1)
+tap("(?i)while using the app", 15)
+time.sleep(5)
 player = subprocess.Popen(["paplay", "test-data/fa-2.wav"])
 time.sleep(8)
 shot("listening")
 player.wait()
 time.sleep(1.5)
-tap("پایان گفتار")
+shot("heard-all")
+press_stop()
 wait("^شروع گفتار$", 60)
 shot("live-text")
 heard("fa-2.wav", 0.7)
 
 step("leaving the app ends listening and keeps the text")
 tap("^شروع گفتار$")
-wait("گوش می‌دهم")
+time.sleep(4)
 shell("input keyevent HOME")
 time.sleep(3)
 shell(f"am start -W -n {APP}/.MainActivity")
