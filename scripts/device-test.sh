@@ -8,8 +8,8 @@ adb logcat -c
 adb shell settings put global hidden_api_policy 1 >/dev/null
 
 echo "::group::Native tests"
-adb install -r -t "$(find modules/tinyasr/android/build/outputs/apk/androidTest -name '*.apk' | head -1)"
-adb shell am instrument -w -r expo.modules.tinyasr.test/androidx.test.runner.AndroidJUnitRunner | tee test-data/instrument.txt | grep -E "INSTRUMENTATION_STATUS: test=|Error|error:|at expo.modules|^OK|FAILURES|Tests run|shortMsg"
+timeout 120 adb install -r -t "$(find modules/tinyasr/android/build/outputs/apk/androidTest -name '*.apk' | head -1)"
+timeout 400 adb shell am instrument -w -r expo.modules.tinyasr.test/androidx.test.runner.AndroidJUnitRunner | tee test-data/instrument.txt | grep -E "INSTRUMENTATION_STATUS: test=|Error|error:|at expo.modules|^OK|FAILURES|Tests run|shortMsg"
 grep -q '^OK (' test-data/instrument.txt || { failed=1; echo "--- all of it"; head -c 6000 test-data/instrument.txt; }
 adb logcat -d -s NUTQO:I | sed -n 's/.*NUTQO *: //p' > test-data/device.txt
 grep "^time" test-data/device.txt
@@ -28,7 +28,7 @@ done
 echo "::endgroup::"
 
 echo "::group::The app"
-adb install -r android/app/build/outputs/apk/release/app-release.apk
+timeout 120 adb install -r android/app/build/outputs/apk/release/app-release.apk
 python3 -u scripts/ui-test.py $([ "$(adb shell getprop ro.build.version.sdk | tr -d "\r")" -ge 30 ] || echo --only-start) || failed=1
 echo "::endgroup::"
 [ $failed = 0 ] || adb logcat -d AndroidRuntime:E ReactNativeJS:V ReactNative:W DEBUG:F '*:S' | tail -80

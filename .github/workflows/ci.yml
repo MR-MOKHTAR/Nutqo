@@ -146,6 +146,7 @@ jobs:
           pactl set-default-sink voice; pactl set-default-source voice.monitor
           sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 20
         env: { QEMU_AUDIO_DRV: pa }
         with:
           api-level: ${{ matrix.api }}
