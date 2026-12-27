@@ -219,6 +219,7 @@ tap("^باز کردن منو$")
 wait("^گفتگوهای شما اینجا فهرست می‌شوند")
 shot("fa-empty-sidebar")
 back()
+wait("^برای شروع یک مدل دانلود کنید$")  # back closes the menu, not the app
 if old_android:
     finish()
 

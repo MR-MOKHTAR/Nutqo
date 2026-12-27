@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Linking, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { BackHandler, Linking, useWindowDimensions, View } from 'react-native';
 import { Drawer } from 'react-native-drawer-layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,6 +29,16 @@ export function Home() {
   /** When the menu was opened; its days are counted from there. */
   const [menu, setMenu] = useState<{ open: boolean; now: number }>({ open: false, now: 0 });
   const conversation = list.find((c) => c.id === open);
+
+  // the phone's back button closes the menu and not the app
+  useEffect(() => {
+    if (!menu.open) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      setMenu((m) => ({ ...m, open: false }));
+      return true;
+    });
+    return () => back.remove();
+  }, [menu.open]);
 
   return (
     <Drawer
