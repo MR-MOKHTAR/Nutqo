@@ -132,7 +132,7 @@ function Running() {
           </Text>
         ) : (
           <>
-            <Time seconds={s.file ? s.file.position : null} startedAt={s.startedAt} />
+            <Time since={s.startedAt} />
             <Waveform file={s.file} />
           </>
         )}
@@ -142,18 +142,16 @@ function Running() {
   );
 }
 
-/** The time in a file, or without `seconds` the time since the recording started. */
-function Time({ seconds, startedAt }: { seconds: number | null; startedAt: number }) {
-  const live = seconds === null;
-  const [now, setNow] = useState(startedAt);
+/** How long the recording, or the work on a file, has been going on. */
+function Time({ since }: { since: number }) {
+  const [now, setNow] = useState(since);
   useEffect(() => {
-    if (!live) return;
     const timer = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(timer);
-  }, [live]);
+  }, []);
   return (
     <Text color="consoleInk" style={{ fontVariant: ['tabular-nums'] }}>
-      {clock(seconds ?? (now - startedAt) / 1000, language)}
+      {clock((now - since) / 1000, language)}
     </Text>
   );
 }

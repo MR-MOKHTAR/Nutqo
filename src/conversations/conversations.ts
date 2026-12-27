@@ -1,4 +1,4 @@
-import { storage, type Conversation, type Part } from './storage';
+import { storage, type Conversation, type Part, type Progress } from './storage';
 
 import { strings } from '@/i18n';
 import { settings } from '@/settings';
@@ -58,26 +58,26 @@ export function beginPart(part: Pick<Part, 'kind' | 'name' | 'lang'>): PartRef {
     update(conversation, { updated: now });
   }
   const id = storage.addPart(conversation, part);
-  conversations.set({ parts: [...conversations.get().parts, { ...part, id, seconds: 0, text: '' }] });
+  conversations.set({ parts: [...conversations.get().parts, { ...part, id, seconds: 0, took: 0, text: '' }] });
   return { conversation, id };
 }
 
-export function savePart(ref: PartRef, text: string, seconds: number) {
+export function savePart(ref: PartRef, progress: Progress) {
   const { list, open } = conversations.get();
   const c = list.find((x) => x.id === ref.conversation);
   if (!c) return; // deleted meanwhile
-  storage.savePart(ref.id, text, seconds);
-  if (open === ref.conversation) conversations.set({ parts: conversations.get().parts.map((p) => (p.id === ref.id ? { ...p, text, seconds } : p)) });
-  if (c.named || !text) return;
+  storage.savePart(ref.id, progress);
+  if (open === ref.conversation) conversations.set({ parts: conversations.get().parts.map((p) => (p.id === ref.id ? { ...p, ...progress } : p)) });
+  if (c.named || !progress.text) return;
   const parts = open === ref.conversation ? conversations.get().parts : storage.parts(ref.conversation);
   if (parts[0]?.id !== ref.id) return;
-  const title = titleOf(text);
+  const title = titleOf(progress.text);
   if (title !== c.title) update(c.id, { title });
 }
 
 /** Ends a recognition. One that brought no text leaves no trace. */
-export function endPart(ref: PartRef, text: string, seconds: number) {
-  if (text) return savePart(ref, text, seconds);
+export function endPart(ref: PartRef, progress: Progress) {
+  if (progress.text) return savePart(ref, progress);
   storage.removePart(ref.id);
   if (conversations.get().open === ref.conversation) conversations.set({ parts: conversations.get().parts.filter((p) => p.id !== ref.id) });
   if (storage.parts(ref.conversation).length === 0) removeConversation(ref.conversation);

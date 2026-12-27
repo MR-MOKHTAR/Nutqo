@@ -7,9 +7,15 @@ export type Part = {
   /** The name of the file; empty for a recording. */
   name: string;
   lang: string;
+  /** How long the sound is. */
   seconds: number;
+  /** How long a file took to turn into text, in seconds; 0 for a recording, which is written as it is spoken. */
+  took: number;
   text: string;
 };
+
+/** What changes while a part is written. */
+export type Progress = Pick<Part, 'text' | 'seconds' | 'took'>;
 
 export type Conversation = {
   id: number;
@@ -42,6 +48,7 @@ db.execSync(`
     name TEXT NOT NULL,
     lang TEXT NOT NULL,
     seconds REAL NOT NULL DEFAULT 0,
+    took REAL NOT NULL DEFAULT 0,
     text TEXT NOT NULL DEFAULT ''
   );
   CREATE INDEX IF NOT EXISTS parts_by_conversation ON parts (conversation);
@@ -54,7 +61,7 @@ export const storage = {
       .getAllSync<Omit<Conversation, 'named'> & { named: number }>('SELECT id, title, named, updated FROM conversations ORDER BY updated DESC, id DESC')
       .map((c) => ({ ...c, named: c.named === 1 })),
 
-  parts: (conversation: number): Part[] => db.getAllSync<Part>('SELECT id, kind, name, lang, seconds, text FROM parts WHERE conversation = ? ORDER BY id', conversation),
+  parts: (conversation: number): Part[] => db.getAllSync<Part>('SELECT id, kind, name, lang, seconds, took, text FROM parts WHERE conversation = ? ORDER BY id', conversation),
 
   addConversation: (updated: number): number => db.runSync('INSERT INTO conversations (updated) VALUES (?)', updated).lastInsertRowId,
 
@@ -66,7 +73,7 @@ export const storage = {
   addPart: (conversation: number, part: Pick<Part, 'kind' | 'name' | 'lang'>): number =>
     db.runSync('INSERT INTO parts (conversation, kind, name, lang) VALUES (?, ?, ?, ?)', conversation, part.kind, part.name, part.lang).lastInsertRowId,
 
-  savePart: (id: number, text: string, seconds: number) => void db.runSync('UPDATE parts SET text = ?, seconds = ? WHERE id = ?', text, seconds, id),
+  savePart: (id: number, { text, seconds, took }: Progress) => void db.runSync('UPDATE parts SET text = ?, seconds = ?, took = ? WHERE id = ?', text, seconds, took, id),
 
   removePart: (id: number) => void db.runSync('DELETE FROM parts WHERE id = ?', id),
 

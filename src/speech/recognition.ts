@@ -15,6 +15,7 @@ export type RecognitionState = {
   text: string;
   /** Words that may still change. */
   partial: string;
+  /** When sound began to come in, or when the work on a file began. */
   startedAt: number;
   /** Seconds recognized, and the length of the file (0: unknown). */
   file: { position: number; duration: number } | null;
@@ -44,9 +45,10 @@ const SAVE_EVERY = 1000;
 
 const textSoFar = (s: RecognitionState) => `${s.text} ${s.partial}`.trim();
 
-function secondsSoFar(s: RecognitionState): number {
-  if (s.file) return s.file.position;
-  return s.startedAt > 0 ? (Date.now() - s.startedAt) / 1000 : 0;
+/** The length of the sound so far, and for a file how long the work on it has taken. */
+function timesSoFar(s: RecognitionState) {
+  const passed = s.startedAt > 0 ? (Date.now() - s.startedAt) / 1000 : 0;
+  return s.file ? { seconds: s.file.position, took: passed } : { seconds: passed, took: 0 };
 }
 
 /** Called once, when the app opens. */
@@ -84,7 +86,7 @@ async function run(part: Parameters<typeof beginPart>[0], start: Partial<Recogni
   let saved = '';
   const saving = setInterval(() => {
     const text = textSoFar(recognition.get());
-    if (text !== saved) savePart(ref, text, secondsSoFar(recognition.get()));
+    if (text !== saved) savePart(ref, { text, ...timesSoFar(recognition.get()) });
     saved = text;
   }, SAVE_EVERY);
   let error: RecognitionState['error'] = null;
@@ -98,7 +100,7 @@ async function run(part: Parameters<typeof beginPart>[0], start: Partial<Recogni
     void deactivateKeepAwake('recognition').catch(() => {});
     const s = recognition.get();
     // after an error, words that were not final yet are better than none
-    endPart(ref, error ? textSoFar(s) : s.text.trim(), secondsSoFar(s));
+    endPart(ref, { text: error ? textSoFar(s) : s.text.trim(), ...timesSoFar(s) });
     recognition.set({ ...IDLE, error });
   }
 }
@@ -117,7 +119,7 @@ export async function startLive(modelId: string, lang: string) {
 
 export async function transcribeFile(modelId: string, lang: string, uri: string, name: string) {
   if (recognition.get().mode !== 'idle') return;
-  await run({ kind: 'file', name, lang }, { mode: 'file', file: { position: 0, duration: 0 } }, () => TinyAsr.transcribeFile(modelById(modelId), lang, uri));
+  await run({ kind: 'file', name, lang }, { mode: 'file', startedAt: Date.now(), file: { position: 0, duration: 0 } }, () => TinyAsr.transcribeFile(modelById(modelId), lang, uri));
 }
 
 export function stopRecognition() {

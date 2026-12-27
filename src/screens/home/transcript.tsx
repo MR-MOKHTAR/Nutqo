@@ -108,9 +108,16 @@ function Actions({ part }: { part: Part }) {
   };
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginEnd: -spacing.md }}>
-      <Text kind="small" color="muted" style={{ flex: 1 }}>
-        {copied ? strings.studio.copied : list([clock(part.seconds, language), strings.studio.words(digits(words, language), words === 1)])}
-      </Text>
+      <View style={{ flex: 1 }}>
+        <Text kind="small" color="muted">
+          {copied ? strings.studio.copied : list([strings.studio.length(clock(part.seconds, language)), strings.studio.words(digits(words, language), words === 1)])}
+        </Text>
+        {part.took > 0 && (
+          <Text kind="small" color="muted">
+            {strings.studio.took(clock(Math.max(1, Math.round(part.took)), language))}
+          </Text>
+        )}
+      </View>
       <IconButton icon={copied ? 'check' : 'copy'} color={copied ? 'accent' : 'muted'} label={strings.studio.copy} onPress={() => void copy()} />
       <IconButton icon="share" color="muted" label={strings.studio.share} onPress={() => void Share.share({ message: part.text })} />
     </View>

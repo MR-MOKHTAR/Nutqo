@@ -8,6 +8,10 @@ export const en = {
     noModelBody: 'A model turns speech into text on this phone. After the download it needs no internet.',
     allModels: 'See all models',
     words: (n: string, one: boolean) => (one ? '1 word' : `${n} words`),
+    /** How long the sound is. */
+    length: (time: string) => `Audio: ${time}`,
+    /** How long turning it into text took. */
+    took: (time: string) => `Conversion time: ${time}`,
     record: 'Start recording',
     stop: 'Stop',
     addFile: 'Add an audio file',

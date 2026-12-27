@@ -8,6 +8,8 @@ export const fa: Strings = {
     noModelBody: 'مدل، گفتار را روی همین گوشی به متن تبدیل می‌کند و بعد از دانلود به اینترنت نیاز ندارد.',
     allModels: 'دیدن همهٔ مدل‌ها',
     words: (n) => `${n} واژه`,
+    length: (time) => `طول صدا: ${time}`,
+    took: (time) => `زمان تبدیل: ${time}`,
     record: 'شروع ضبط',
     stop: 'توقف',
     addFile: 'افزودن فایل صوتی',
