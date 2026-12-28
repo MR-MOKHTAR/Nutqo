@@ -4,7 +4,8 @@ import base64, os, pathlib, re, subprocess, sys, tarfile, csv, io, threading, ti
 
 APP = "org.montazar.scribely"
 BASE = "https://huggingface.co/datasets/google/fleurs/resolve/main/data"
-FILE, LIVE = "1714", "1867"  # sentences of FLEURS: a satellite and its telescope, and plants and oxygen
+# which sentences of FLEURS come from a file and which are spoken live
+SCENES = {"ar": [("1714", "1867")], "en": [("1777", "1787"), ("1836", "1875"), ("1831", "1901")]}
 work = pathlib.Path("work"); work.mkdir(exist_ok=True)
 LANGS = {
     "en": ("en_us", "^Hello$", "^Download (?!a model)"),
@@ -13,8 +14,9 @@ LANGS = {
 }
 
 def clips(lang, config):
+    want = {i for s in SCENES[lang] for i in s}
     tsv = urllib.request.urlopen(f"{BASE}/{config}/test.tsv", timeout=60).read().decode()
-    rows = [r for r in csv.reader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE) if r[0] in (FILE, LIVE)]
+    rows = [r for r in csv.reader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE) if r[0] in want]
     left = {r[1]: r for r in rows}
     got = {}
     with urllib.request.urlopen(f"{BASE}/{config}/audio/test.tar.gz", timeout=60) as r, tarfile.open(fileobj=r, mode="r|gz") as tar:
@@ -25,13 +27,12 @@ def clips(lang, config):
                 p.write_bytes(tar.extractfile(m).read())
                 got[row[0]] = p
                 print(lang, row[0], row[2])
-                if len(got) == 2:
+                if len(got) == len(want):
                     break
-    return got[FILE], got[LIVE]
 
 if "--fetch" in sys.argv:
-    for lang, (config, *_) in LANGS.items():
-        clips(lang, config)
+    for lang in SCENES:
+        clips(lang, LANGS[lang][0])
     raise SystemExit
 
 def adb(*a, **k): return subprocess.run(["adb", *a], capture_output=True, timeout=k.pop("timeout", 120), **k).stdout
@@ -76,29 +77,32 @@ def words(lang):
 
 adb("install", "-r", sys.argv[1], check=True, timeout=180)
 shell("settings put global sysui_demo_allowed 1")
-for i, (lang, (config, hello, download)) in enumerate(LANGS.items(), 1):
+for lang, scenes in SCENES.items():
+    _, hello, download = LANGS[lang]
     print("\n#", lang); t = words(lang)
-    shell(f"pm clear {APP}; pm grant {APP} android.permission.RECORD_AUDIO")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", work / f"{lang}-{FILE}.wav", work / f"lecture-{i}.mp3"], check=True)
-    adb("push", str(work / f"lecture-{i}.mp3"), "/sdcard/Download/")
-    shell(f"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/lecture-{i}.mp3")
+    shell(f"am force-stop {APP}; pm clear {APP}; pm grant {APP} android.permission.RECORD_AUDIO"); time.sleep(3)
     demo(command="enter"); demo(command="clock", hhmm="0930"); demo(command="battery", level=100, plugged="false")
     demo(command="network", wifi="show", level=4, mobile="hide"); demo(command="notifications", visible="false")
-    shell(f"am start -W -n {APP}/.MainActivity")
+    shell(f"am start -n {APP}/.MainActivity")
     tap(hello, 90)
     tap(download, 60, "content-desc")
     wait(t("readyTitle"), 300)
-    tap(t("addFile"))
-    time.sleep(2)
-    if not find(f"^lecture-{i}.mp3$"): tap("Show roots"); tap("^Downloads$")
-    tap(f"^lecture-{i}.mp3$")
-    pic(f"{lang}-file")
-    tap(t("send")); wait(t("copy"), 90)
-    at = middle(wait(t("record")))
-    shell("input tap %d %d" % at); time.sleep(2)
-    speech = threading.Thread(target=lambda: subprocess.run(["scripts/emulator-speak.py", work / f"{lang}-{LIVE}.wav"])); speech.start()
-    for n in range(4): time.sleep(2.5); pic(f"{lang}-recording-{n}")
-    speech.join(); time.sleep(1.5)
-    shell("input tap %d %d" % at); time.sleep(4)
-    pic(f"{lang}-text")
+    for i, (file, live) in enumerate(scenes, 1):
+        name = f"{lang}-{i}"
+        mp3 = f"lecture-{i}.mp3" if lang == "en" else f"lecture-{i + 5}.mp3"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", work / f"{lang}-{file}.wav", work / mp3], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", work / f"{lang}-{live}.wav", "-af", "loudnorm=I=-16", "-ar", "16000", work / "live.wav"], check=True)
+        adb("push", str(work / mp3), "/sdcard/Download/")
+        shell(f"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{mp3}")
+        if i > 1: tap(t("new")); wait(t("readyTitle"))
+        tap(t("addFile")); time.sleep(2)
+        if not find(f"^{mp3}$"): tap("Show roots"); tap("^Downloads$")
+        tap(f"^{mp3}$"); tap(t("send")); wait(t("copy"), 90)
+        at = middle(wait(t("record")))
+        shell("input tap %d %d" % at); time.sleep(1.5)
+        speech = threading.Thread(target=lambda: subprocess.run(["scripts/emulator-speak.py", work / "live.wav"])); speech.start()
+        for n in range(4): time.sleep(2); pic(f"{name}-recording-{n}")
+        speech.join(); time.sleep(1.5)
+        shell("input tap %d %d" % at); time.sleep(4)
+        pic(f"{name}-text")
     tap(t("menu")); pic(f"{lang}-sidebar"); tap(t("settings")); tap(t("manage")); wait(t("onPhone")); time.sleep(1); pic(f"{lang}-models")
