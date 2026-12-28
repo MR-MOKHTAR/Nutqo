@@ -5,7 +5,7 @@ Screenshots go to the log as base64 JPEG, in lines starting with SHOT.
 """
 import base64, hashlib, http.server, json, os, re, subprocess, sys, tempfile, threading, time, xml.etree.ElementTree as ET
 
-APP = "org.montazar.nutqo"
+APP = "org.montazar.scribely"
 refs = dict(l.rstrip("\n").split("\t") for l in open("test-data/refs.tsv", encoding="utf-8"))
 
 
@@ -41,7 +41,7 @@ def wait(what, seconds=30):
     while time.time() < end:
         n = find(what)
         if not n and (hung := find("^Wait$")):  # the emulator's own home screen hangs now and then and covers the app
-            if find("Nutqo isn't responding"):
+            if find("Scribely isn't responding"):
                 break
             print("  the emulator says something does not respond; waiting")
             shell("input tap %d %d" % middle(hung))
@@ -171,7 +171,7 @@ def edge(what, where):
     check(x < 0.15 if where == "left" else x > 0.85, f"{what} is not at the {where} edge")
 
 
-new_apk, old_apk = "android/app/build/outputs/apk/release/app-release.apk", "test-data/old.apk"
+new_apk = "android/app/build/outputs/apk/release/app-release.apk"
 assets = "modules/tinyasr/android/src/androidTest/assets"
 # one sentence over and over: long enough to look at the app while it reads a file
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-stream_loop", "39", "-i", f"{assets}/fa-1.mp3", "-ac", "1", "-c:a", "libmp3lame", "test-data/long.mp3"], check=True)
@@ -200,7 +200,7 @@ class Releases(http.server.BaseHTTPRequestHandler):
             data = open(Releases.apk, "rb").read()
             code = 200
             if self.path == "/latest":
-                asset = {"name": "Nutqo-9.9.9-x86_64.apk", "size": len(data), "digest": "sha256:" + hashlib.sha256(data).hexdigest(), "browser_download_url": "http://10.0.2.2:8765/apk"}
+                asset = {"name": "Scribely-9.9.9-x86_64.apk", "size": len(data), "digest": "sha256:" + hashlib.sha256(data).hexdigest(), "browser_download_url": "http://10.0.2.2:8765/apk"}
                 body = json.dumps({"tag_name": "v9.9.9", "assets": [asset]}).encode()
             else:
                 if m := re.match(r"bytes=(\d+)-", self.headers.get("Range", "")):
@@ -231,11 +231,9 @@ def version():
 
 
 if not old_android:
-    step("an update keeps the models, the language and the conversations of the version before")
+    step("something to keep through an update")
     Releases.apk = "test-data/other-key.apk"
-    base = old_apk if os.path.exists(old_apk) else new_apk
-    adb("install", "-r", base, check=True, timeout=120)
-    print("  starts with", version())
+    adb("install", "-r", new_apk, check=True, timeout=120)
     start()
     tap("^فارسی$", 60)
     tap("^دانلود فارسی$", 60)
@@ -244,19 +242,13 @@ if not old_android:
     pick("fa-1.mp3")
     tap("^تبدیل به متن$")
     wait("^کپی متن$", 90)
-    shell(f"am force-stop {APP}")
-    print(" ", adb("install", "-r", new_apk, check=True, timeout=120).decode().strip(), version())
-    start()
-    wait("^کپی متن$", 60)
-    heard("fa-1.wav", 0.8)
-    wait("^انتخاب مدل: فارسی$")
 
     step("the app hears of a newer version by itself, but not of one signed with another key")
     wait("^نسخهٔ ۹.۹.۹ آمده است$")
     shot("update-notice")
     check_buttons("the studio")
     tap("^به‌روزرسانی$")
-    wait("نسخهٔ سالم Nutqo نبود", 120)
+    wait("نسخهٔ سالم Scribely نبود", 120)
     shot("update-wrong-key")
     back()
     gone("^نسخهٔ ۹.۹.۹ آمده است$", "the notice came back for a version that cannot be used")
@@ -297,32 +289,6 @@ if not old_android:
     tap("^بررسی$")
     wait("^آخرین نسخه را دارید$")
     shot("update-current")
-
-    step("moving to another signing key without losing anything")
-    for apk, ok in (("other-key", False), ("handover", True), ("other-key", True), ("next", False)):
-        result = subprocess.run(["adb", "install", "-r", f"test-data/{apk}.apk"], capture_output=True, text=True, timeout=120)
-        print(f"  {apk}:", (result.stdout + result.stderr).strip().splitlines()[-1][:150])
-        check(("Success" in result.stdout) == ok, f"{apk} was {'refused' if ok else 'accepted'}")
-    start()
-    wait("^کپی متن$", 60)
-    heard("fa-1.wav", 0.8)
-
-    step("after the move, the app updates itself to a version with the new key alone")
-    adb("uninstall", APP)
-    adb("install", new_apk, check=True, timeout=120)
-    adb("install", "-r", "test-data/new-handover.apk", check=True, timeout=120)
-    shell(f"appops set {APP} REQUEST_INSTALL_PACKAGES allow")
-    Releases.apk = "test-data/other-key.apk"
-    start()
-    tap("^فارسی$", 60)
-    wait("^نسخهٔ ۹.۹.۹ آمده است$", 60)
-    tap("^به‌روزرسانی$")
-    tap("(?i)^update$", 120)
-    end = time.time() + 90
-    while version() != "9.9.9" and time.time() < end:
-        time.sleep(2)
-    print("  now", version())
-    check(version() == "9.9.9", "a version with the new key was not installed")
     Releases.apk = None
     adb("uninstall", APP)
 adb("install", "-r", new_apk, check=True, timeout=120)

@@ -1,6 +1,6 @@
 {
-  "name": "nutqo",
-  "version": "0.4.0",
+  "name": "scribely",
+  "version": "0.5.0",
   "private": true,
   "license": "GPL-3.0-or-later",
   "main": "expo-router/entry",

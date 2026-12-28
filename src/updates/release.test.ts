@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { isNewer, parseRelease } from './release.ts';
 
 const sha = 'ab'.repeat(32);
-const asset = (kind: string, more = {}) => ({ name: `Nutqo-0.4.0-${kind}.apk`, size: 35, digest: `sha256:${sha}`, browser_download_url: `https://example.org/${kind}`, ...more });
+const asset = (kind: string, more = {}) => ({ name: `Scribely-0.4.0-${kind}.apk`, size: 35, digest: `sha256:${sha}`, browser_download_url: `https://example.org/${kind}`, ...more });
 
 test('compares versions by their numbers', () => {
   assert.equal(isNewer('0.10.0', '0.9.1'), true);

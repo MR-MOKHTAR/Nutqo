@@ -63,7 +63,7 @@ class AppUpdateModule : Module() {
 
     /** Opens Android's own question whether to install the update. */
     AsyncFunction("install") { source: SourceRecord ->
-      val uri = FileProvider.getUriForFile(context, "${context.packageName}.nutqo.updates", store.file(source.source()))
+      val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", store.file(source.source()))
       open(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
     }
 

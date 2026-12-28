@@ -14,7 +14,7 @@ internal class UpdateStore(
     dir.mkdirs()
   }
 
-  fun file(source: Source) = File(dir, "nutqo-${source.sha256.take(8)}.apk")
+  fun file(source: Source) = File(dir, "scribely-${source.sha256.take(8)}.apk")
 
   private fun part(source: Source) = File(dir, file(source).name + ".part")
 

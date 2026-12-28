@@ -11,10 +11,10 @@
   <application android:gwpAsanMode="never">
     <provider
       android:name=".UpdateFileProvider"
-      android:authorities="${applicationId}.nutqo.updates"
+      android:authorities="${applicationId}.updates"
       android:exported="false"
       android:grantUriPermissions="true">
-      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/nutqo_update_paths" />
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
     </provider>
   </application>
 </manifest>

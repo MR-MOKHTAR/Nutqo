@@ -56,7 +56,7 @@ export function Home() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs }}>
           <IconButton icon="menu" label={strings.chats.menu} onPress={() => setMenu({ open: true, now: Date.now() })} />
           <Text kind="heading" accessibilityRole="header" numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>
-            {conversation ? shownTitle(conversation) : 'Nutqo'}
+            {conversation ? shownTitle(conversation) : 'Scribely'}
           </Text>
           <IconButton icon="new" label={strings.chats.new} disabled={open === null} onPress={() => openConversation(null)} />
         </View>

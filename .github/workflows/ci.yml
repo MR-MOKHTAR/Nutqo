@@ -95,9 +95,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/apk"
           version="$(node -p "require('../app.json').expo.version")"
           ./gradlew :app:assembleRelease --console=plain -PreactNativeArchitectures=arm64-v8a
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/Nutqo-$version-arm64.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/Scribely-$version-arm64.apk"
           ./gradlew :app:assembleRelease --console=plain -PreactNativeArchitectures=armeabi-v7a
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/Nutqo-$version-arm32.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/Scribely-$version-arm32.apk"
       - name: Look inside
         run: |
           tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
@@ -112,13 +112,12 @@ jobs:
             "$tools/zipalign" -c -P 16 4 "$apk"
             "$tools/apksigner" verify --print-certs "$apk" | head -2
           done
-      - run: cp android/app/debug.keystore "$RUNNER_TEMP/apk"
       - uses: actions/upload-artifact@v7
         with: { name: apks-with-test-key, path: "${{ runner.temp }}/apk", retention-days: 3, if-no-files-found: error }
 
   # Apart from the build, so that no code of the packages it uses comes near the key.
   sign:
-    name: Sign with the key of Nutqo
+    name: Sign with the final key
     needs: app
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -140,31 +139,23 @@ jobs:
           keytool -list -keystore "$key" -storepass:env NUTQO_KEY_PASSWORD > /dev/null || { echo "::error::The key does not open with NUTQO_KEY_PASSWORD"; exit 1; }
           tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           final=(--ks "$key" --ks-pass env:NUTQO_KEY_PASSWORD)
-          test=(--ks apk/debug.keystore --ks-pass pass:android)
-          # moves a phone that has a version with the test key (up to 0.4.0) to this key; for Android 9 and newer
-          "$tools/apksigner" rotate --out "$RUNNER_TEMP/lineage" --old-signer "${test[@]}" --new-signer "${final[@]}"
-          mkdir signed handover
+          mkdir signed
           for apk in apk/*.apk; do
             name="$(basename "$apk" .apk)"
             "$tools/apksigner" sign "${final[@]}" --out "signed/$name.apk" "$apk"
-            "$tools/apksigner" sign "${test[@]}" --next-signer "${final[@]}" --lineage "$RUNNER_TEMP/lineage" --rotation-min-sdk-version 28 --out "handover/${name/Nutqo-/Nutqo-handover-}.apk" "$apk"
           done
-          rm -f signed/*.idsig handover/*.idsig
-          for apk in signed/*.apk handover/*.apk; do
+          rm -f signed/*.idsig
+          for apk in signed/*.apk; do
             echo "== $apk"; ls -l "$apk"; sha256sum "$apk"
             "$tools/zipalign" -c -P 16 4 "$apk"
-            "$tools/apksigner" verify --print-certs --min-sdk-version 28 "$apk" | grep -E "certificate (DN|SHA-256)"
+            # with any other key, no phone could update
+            "$tools/apksigner" verify --print-certs "$apk" | grep "SHA-256 digest: 40cde41987198e39441412902bf16116fa4ceda13ffa74eeb3cf464d9bd02c9d"
           done
-          if "$tools/apksigner" verify --print-certs signed/*-arm64.apk | grep "Android Debug"; then exit 1; fi
       # not zipped, so that a phone can open them right after the download
       - uses: actions/upload-artifact@v7
         with: { path: signed/*-arm64.apk, archive: false, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
         with: { path: signed/*-arm32.apk, archive: false, if-no-files-found: error }
-      - uses: actions/upload-artifact@v7
-        with: { path: handover/*-arm64.apk, archive: false, if-no-files-found: error }
-      - uses: actions/upload-artifact@v7
-        with: { path: handover/*-arm32.apk, archive: false, if-no-files-found: error }
 
   device:
     name: On an emulator (Android API ${{ matrix.api }})
@@ -204,22 +195,10 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk test-data/next.apk
           cp "$RUNNER_TEMP/build.gradle" android/app/build.gradle
           keytool -genkeypair -keystore "$RUNNER_TEMP/other.jks" -storepass throwaway -alias other -keyalg RSA -dname CN=other
-          apksigner="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner"
-          other=(--ks "$RUNNER_TEMP/other.jks" --ks-pass pass:throwaway)
-          debug=(--ks android/app/debug.keystore --ks-pass pass:android)
-          "$apksigner" sign "${other[@]}" --out test-data/other-key.apk test-data/next.apk
-          # one that hands over from the first key to the second
-          "$apksigner" rotate --out "$RUNNER_TEMP/lineage" --old-signer "${debug[@]}" --new-signer "${other[@]}"
-          "$apksigner" sign "${debug[@]}" --next-signer "${other[@]}" --lineage "$RUNNER_TEMP/lineage" --rotation-min-sdk-version 28 --out test-data/handover.apk test-data/next.apk
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" sign --ks "$RUNNER_TEMP/other.jks" --ks-pass pass:throwaway --out test-data/other-key.apk test-data/next.apk
       - name: Build the app and the device tests
         working-directory: android
         run: ./gradlew :app:assembleRelease :tinyasr:assembleDebugAndroidTest --console=plain -PreactNativeArchitectures=x86_64
-      - name: The same build, handed over to the other key
-        if: matrix.api == 34
-        run: |
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" sign --ks android/app/debug.keystore --ks-pass pass:android \
-            --next-signer --ks "$RUNNER_TEMP/other.jks" --ks-pass pass:throwaway --lineage "$RUNNER_TEMP/lineage" --rotation-min-sdk-version 28 \
-            --out test-data/new-handover.apk android/app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v7
         if: matrix.api == 34
         with:
@@ -228,14 +207,6 @@ jobs:
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             modules/tinyasr/android/build/outputs/apk/androidTest
-      # its run keeps that file only for a while; without it the test of the update is left out
-      - name: Fetch version 0.3.0, to update from
-        if: matrix.api == 34
-        continue-on-error: true
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          gh run download 52185585672 --repo "$GITHUB_REPOSITORY" --name emulator-apks --dir "$RUNNER_TEMP/old"
-          cp "$(find "$RUNNER_TEMP/old" -name app-release.apk)" test-data/old.apk
       - run: |
           sudo chmod 666 /dev/kvm
           python3 -m pip install --quiet --break-system-packages grpcio grpcio-tools
@@ -260,9 +231,9 @@ jobs:
     permissions: { contents: write }
     steps:
       - uses: actions/download-artifact@v8
-        with: { pattern: "Nutqo-[0-9]*.apk", path: apk, merge-multiple: true }
+        with: { pattern: "Scribely-[0-9]*.apk", path: apk, merge-multiple: true }
       - env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.ref_name }}" }
         run: |
           # the app looks for exactly these names
-          ls -l "apk/Nutqo-${TAG#v}-arm64.apk" "apk/Nutqo-${TAG#v}-arm32.apk"
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Nutqo ${TAG#v}" --generate-notes "apk/Nutqo-${TAG#v}-arm64.apk" "apk/Nutqo-${TAG#v}-arm32.apk"
+          ls -l "apk/Scribely-${TAG#v}-arm64.apk" "apk/Scribely-${TAG#v}-arm32.apk"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Scribely ${TAG#v}" --generate-notes "apk/Scribely-${TAG#v}-arm64.apk" "apk/Scribely-${TAG#v}-arm32.apk"

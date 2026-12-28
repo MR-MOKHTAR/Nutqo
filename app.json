@@ -1,17 +1,17 @@
 {
   "expo": {
-    "name": "Nutqo",
-    "slug": "nutqo",
-    "version": "0.4.0",
-    "scheme": "nutqo",
+    "name": "Scribely",
+    "slug": "scribely",
+    "version": "0.5.0",
+    "scheme": "scribely",
     "platforms": ["android"],
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "backgroundColor": "#F6F9F8",
     "android": {
-      "package": "org.montazar.nutqo",
-      "versionCode": 4,
+      "package": "org.montazar.scribely",
+      "versionCode": 5,
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",

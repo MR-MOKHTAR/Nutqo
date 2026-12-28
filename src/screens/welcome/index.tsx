@@ -20,7 +20,7 @@ export function Welcome() {
         <View style={{ alignItems: 'center', gap: spacing.sm }}>
           <Image accessibilityIgnoresInvertColors source={require('../../../assets/splash.png')} style={{ width: 96, height: 96 }} />
           <Text kind="title" color="consoleInk">
-            Nutqo
+            Scribely
           </Text>
         </View>
         <View>

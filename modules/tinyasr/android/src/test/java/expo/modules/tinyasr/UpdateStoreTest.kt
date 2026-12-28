@@ -59,8 +59,8 @@ class UpdateStoreTest {
   fun keepsOnlyTheVersionThatIsStillWanted() {
     val s = store()
     s.download(source) { _, _, _ -> }
-    File(dir, "nutqo-00000000.apk").writeText("older")
-    File(dir, "nutqo-00000000.apk.part").writeText("older")
+    File(dir, "scribely-00000000.apk").writeText("older")
+    File(dir, "scribely-00000000.apk.part").writeText("older")
     s.keepOnly(source)
     assertEquals(listOf(s.file(source).name), dir.list()!!.toList())
     s.keepOnly(null)

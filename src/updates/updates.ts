@@ -2,7 +2,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { AppState } from 'react-native';
 import { AppUpdate, type DownloadEvent } from 'tinyasr';
 
-import { isNewer, parseRelease, type Release } from './release';
+import { isNewer, parseRelease, REPOSITORY, type Release } from './release';
 
 import { settings } from '@/settings';
 import { recognition } from '@/speech/recognition';
@@ -12,7 +12,7 @@ import { createStore } from '@/utils/store';
 export const VERSION = AppUpdate.getVersion();
 
 /** Only the build that the emulator tests asks another address. */
-const LATEST = process.env.EXPO_PUBLIC_RELEASES_URL ?? 'https://api.github.com/repos/MR-MOKHTAR/Nutqo/releases/latest';
+const LATEST = process.env.EXPO_PUBLIC_RELEASES_URL ?? `https://api.github.com/repos/${REPOSITORY}/releases/latest`;
 const DAY = 24 * 60 * 60 * 1000;
 
 type State = {

@@ -15,6 +15,7 @@ import { models, runningDownloads } from '@/models/models';
 import { setAppLanguage } from '@/settings';
 import { recognition } from '@/speech/recognition';
 import { MAX_WIDTH, radius, spacing, TOUCH, useColors } from '@/theme';
+import { REPOSITORY } from '@/updates/release';
 import { VERSION } from '@/updates/updates';
 import { digits } from '@/utils/format';
 import { useStore } from '@/utils/store';
@@ -49,7 +50,7 @@ export function Settings() {
         <Section title={t.about}>
           <Card>
             <Row title={t.version} detail={digits(VERSION, language)} />
-            <Row title={t.source} icon="external" onPress={() => void Linking.openURL('https://github.com/MR-MOKHTAR/Nutqo')} />
+            <Row title={t.source} icon="external" onPress={() => void Linking.openURL(`https://github.com/${REPOSITORY}`)} />
             <Row title={t.engine} icon="external" onPress={() => void Linking.openURL('https://huggingface.co/TelegramMessenger/TinyASR')} />
           </Card>
           <Text kind="small" color="muted" style={{ paddingHorizontal: spacing.sm }}>
