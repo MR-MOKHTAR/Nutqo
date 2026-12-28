@@ -9,9 +9,9 @@
 تطبيق أندرويد يحوّل الكلام إلى نص على الهاتف نفسه. بُني باستخدام React Native (Expo) ويعمل بمحرّك [TinyASR](https://github.com/dkaraush/tinyasr) ونماذجه المفتوحة المصدر.
 
 <p align="center">
-  <img src="docs/screenshots/ar-recording.png" width="250" alt="تسجيل الكلام مع ظهور النص في الوقت نفسه">
-  <img src="docs/screenshots/ar-text.png" width="250" alt="محادثة مكتملة فيها ملف وتسجيل">
-  <img src="docs/screenshots/ar-models.png" width="250" alt="قائمة النماذج المتاحة للتنزيل">
+  <img src="docs/screenshots/ar-recording.png" width="32%" alt="تسجيل الكلام مع ظهور النص في الوقت نفسه">
+  <img src="docs/screenshots/ar-text.png" width="32%" alt="محادثة مكتملة فيها ملف وتسجيل">
+  <img src="docs/screenshots/ar-models.png" width="32%" alt="قائمة النماذج المتاحة للتنزيل">
 </p>
 
 ## المزايا

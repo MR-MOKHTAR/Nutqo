@@ -7,9 +7,9 @@
 An Android app that turns speech into text on the phone itself. It is built with React Native (Expo) and runs the open-source [TinyASR](https://github.com/dkaraush/tinyasr) engine and models.
 
 <p align="center">
-  <img src="docs/screenshots/en-recording.png" width="250" alt="Recording speech, with the text appearing as it is spoken">
-  <img src="docs/screenshots/en-text.png" width="250" alt="A finished conversation with a file and a recording">
-  <img src="docs/screenshots/en-models.png" width="250" alt="The list of models to download">
+  <img src="docs/screenshots/en-recording.png" width="32%" alt="Recording speech, with the text appearing as it is spoken">
+  <img src="docs/screenshots/en-text.png" width="32%" alt="A finished conversation with a file and a recording">
+  <img src="docs/screenshots/en-models.png" width="32%" alt="The list of models to download">
 </p>
 
 ## Features
