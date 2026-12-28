@@ -6,6 +6,12 @@
 
 An Android app that turns speech into text on the phone itself. It is built with React Native (Expo) and runs the open-source [TinyASR](https://github.com/dkaraush/tinyasr) engine and models.
 
+<p align="center">
+  <img src="docs/screenshots/en-recording.png" width="250" alt="Recording speech, with the text appearing as it is spoken">
+  <img src="docs/screenshots/en-text.png" width="250" alt="A finished conversation with a file and a recording">
+  <img src="docs/screenshots/en-models.png" width="250" alt="The list of models to download">
+</p>
+
 ## Features
 
 - **Offline:** after a model is downloaded, no internet is needed and audio never leaves the phone.
@@ -49,4 +55,4 @@ GitHub Actions then builds, tests, signs and publishes the release, and installe
 
 ## License
 
-[GPL-3.0-or-later](LICENSE), the same as [TinyASR](https://github.com/dkaraush/tinyasr) and [its models](https://huggingface.co/TelegramMessenger/TinyASR). Also included: [Silero VAD](https://github.com/snakers4/silero-vad) (MIT), the [Vazirmatn](https://github.com/rastikerdar/vazirmatn) font (OFL 1.1) and [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0). The tests download clips from [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0).
+[GPL-3.0-or-later](LICENSE), the same as [TinyASR](https://github.com/dkaraush/tinyasr) and [its models](https://huggingface.co/TelegramMessenger/TinyASR). Also included: [Silero VAD](https://github.com/snakers4/silero-vad) (MIT), the [Vazirmatn](https://github.com/rastikerdar/vazirmatn) font (OFL 1.1) and [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0). The tests and screenshots use clips from [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0).

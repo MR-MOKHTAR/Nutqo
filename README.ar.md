@@ -8,6 +8,12 @@
 
 تطبيق أندرويد يحوّل الكلام إلى نص على الهاتف نفسه. بُني باستخدام React Native (Expo) ويعمل بمحرّك [TinyASR](https://github.com/dkaraush/tinyasr) ونماذجه المفتوحة المصدر.
 
+<p align="center">
+  <img src="docs/screenshots/ar-recording.png" width="250" alt="تسجيل الكلام مع ظهور النص في الوقت نفسه">
+  <img src="docs/screenshots/ar-text.png" width="250" alt="محادثة مكتملة فيها ملف وتسجيل">
+  <img src="docs/screenshots/ar-models.png" width="250" alt="قائمة النماذج المتاحة للتنزيل">
+</p>
+
 ## المزايا
 
 - **دون إنترنت:** بعد تنزيل النموذج لا حاجة إلى الإنترنت، ولا يخرج الصوت من الهاتف.
@@ -59,6 +65,6 @@ cargo test --release --manifest-path engine/Cargo.toml
 
 ## الترخيص
 
-يُنشر هذا المشروع بترخيص [GPL-3.0-or-later](LICENSE)، مثل [TinyASR](https://github.com/dkaraush/tinyasr) و[نماذجه](https://huggingface.co/TelegramMessenger/TinyASR). ويتضمن التطبيق أيضًا [Silero VAD](https://github.com/snakers4/silero-vad) (MIT) وخط [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (OFL 1.1) و[Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0). تنزّل الاختبارات مقاطع من [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0).
+يُنشر هذا المشروع بترخيص [GPL-3.0-or-later](LICENSE)، مثل [TinyASR](https://github.com/dkaraush/tinyasr) و[نماذجه](https://huggingface.co/TelegramMessenger/TinyASR). ويتضمن التطبيق أيضًا [Silero VAD](https://github.com/snakers4/silero-vad) (MIT) وخط [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (OFL 1.1) و[Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0). تستخدم الاختبارات والصور مقاطع من [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0).
 
 </div>
