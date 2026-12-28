@@ -5,20 +5,27 @@ on:
     paths: [.github/workflows/readme-pictures.yml, scripts/readme-pictures.py]
 permissions: { contents: read, actions: read }
 jobs:
-  sentences:
+  pictures:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+      # the app of the published v0.5.1, built for emulators
+      - uses: actions/download-artifact@v8
+        with: { name: emulator-apks, path: apk, run-id: 52262017700, github-token: "${{ github.token }}" }
       - run: |
-          for c in en_us fa_ir ar_eg; do
-            curl -sfL "https://huggingface.co/datasets/google/fleurs/resolve/main/data/$c/test.tsv" -o $c.tsv
-          done
-          python3 - <<'PY'
-          import csv
-          t={c:{} for c in ('en_us','fa_ir','ar_eg')}
-          for c in t:
-              for r in csv.reader(open(c+'.tsv',encoding='utf-8'),delimiter='\t',quoting=csv.QUOTE_NONE):
-                  t[c].setdefault(r[0],(r[1],r[2],int(r[5])/16000))
-          for i in sorted(set(t['en_us'])&set(t['fa_ir'])&set(t['ar_eg']),key=int):
-              n,s,d=t['en_us'][i]
-              if 6<=d<=16: print('LIST',i,round(d),s)
-          PY
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -yqq ffmpeg > /dev/null)
+          sudo chmod 666 /dev/kvm
+          python3 -m pip install --quiet --break-system-packages grpcio grpcio-tools
+          scripts/readme-pictures.py --fetch
+          mv "$(find apk -name app-release.apk)" app.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 20
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -grpc 8554 -no-boot-anim
+          script: python3 -u scripts/readme-pictures.py app.apk
