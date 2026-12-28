@@ -1,73 +1,52 @@
+<img src="assets/icon.png" width="88" alt="Scribely icon">
+
 # Scribely
 
-اپ اندروید برای تبدیل گفتار به متن، به‌صورت آفلاین. با React Native (Expo) ساخته شده و از موتور و مدل‌های متن‌باز [TinyASR](https://github.com/dkaraush/tinyasr) استفاده می‌کند.
+**English** | [فارسی](README.fa.md) | [العربية](README.ar.md)
 
-- **مدل‌ها:** هر ۳۸ مدل TinyASR، از جمله فارسی (حدود ۳۶ مگابایت) و عربی (حدود ۳۱ مگابایت)، از تنظیمات دانلود و حذف می‌شوند. دانلودی که قطع شود از همان‌جا ادامه پیدا می‌کند.
-- **زبان برنامه:** فارسی، عربی و انگلیسی. در اولین اجرا پرسیده می‌شود و از تنظیمات عوض می‌شود.
-- **گفتار زنده:** متن هم‌زمان با حرف زدن روی صفحه می‌آید.
-- **فایل صوتی:** هر فایل صوتی یا ویدیویی که خود گوشی بتواند پخش کند.
-- **گفتگوها:** متن هر ضبط و هر فایل در یک گفتگو روی گوشی ذخیره می‌شود. خود صدا ذخیره نمی‌شود. زیر متن هر فایل، طول صدا و زمان تبدیل آن نوشته می‌شود.
-- **به‌روزرسانی:** اپ روزی یک بار آخرین نسخهٔ GitHub Releases را می‌بیند. کاربر دانلود و نصب را تأیید می‌کند و مدل‌ها و گفتگوها می‌مانند.
-- **آفلاین:** بعد از دانلود مدل، اینترنت لازم نیست و صدا از گوشی بیرون نمی‌رود.
+An Android app that turns speech into text on the phone itself. It is built with React Native (Expo) and runs the open-source [TinyASR](https://github.com/dkaraush/tinyasr) engine and models.
 
-## نصب روی گوشی
+## Features
 
-فایل نصبی را از صفحهٔ [آخرین نسخه](../../releases/latest) بردار:
+- **Offline:** after a model is downloaded, no internet is needed and audio never leaves the phone.
+- **38 models:** more than 70 languages, including Persian, Arabic and English, at about 30 to 40 MB each.
+- **Live or from a file:** speak into the microphone, or open an audio or video file.
+- **Conversations:** every transcript is saved on the phone, ready to copy or share. The audio is not kept.
+- **Updates:** the app looks for a new version once a day and installs it only when you agree.
+- **Interface:** Persian, Arabic and English.
 
-- `Scribely-…-arm64.apk` برای تقریباً همهٔ گوشی‌های چند سال اخیر
-- `Scribely-…-arm32.apk` برای گوشی‌های قدیمی ۳۲ بیتی
+## Install
 
-اندروید ۷ یا بالاتر لازم است. فایل‌های آزمایشی هر تغییر، در صفحهٔ [Actions](../../actions/workflows/ci.yml) و بخش Artifacts هر اجرا هستند (باید وارد GitHub شده باشی).
+Download the file for your phone from the [latest release](https://github.com/MR-MOKHTAR/scribely-android/releases/latest). Android 7 or later is required.
 
-نسخه‌های آزمایشی تا ۰٫۴٫۰ نام دیگری داشتند (Nutqo) و اندروید این اپ را جدا از آن‌ها نصب می‌کند.
+- `Scribely-…-arm64.apk` for almost all phones
+- `Scribely-…-arm32.apk` for old 32-bit phones
 
-## کلید امضا و انتشار
+## Build
 
-کلید در مخزن نیست. GitHub آن را از دو Secret به نام `NUTQO_KEY_BASE64` و `NUTQO_KEY_PASSWORD` می‌گیرد و فقط در کار `sign` باز می‌کند. با گم شدن کلید، دیگر نمی‌شود برای نسخه‌های نصب‌شده به‌روزرسانی داد.
-
-برای انتشار، نسخه را در `app.json` و `package.json` بالا ببر (`versionCode` را هم)، متن [RELEASE_NOTES.md](RELEASE_NOTES.md) را بنویس و یک tag مثل `v0.5.1` بفرست. اگر همهٔ آزمون‌ها بگذرند، GitHub خودش نسخه را منتشر می‌کند و اپ‌ها آن را خبر می‌دهند.
-
-## اجرا روی کامپیوتر خودت
-
-پیش‌نیازها: Node 22، Rust (با rustup)، JDK 17 و Android SDK همراه با NDK.
+You need Node 22, Rust (rustup), JDK 17 and the Android SDK with the NDK. The app has its own native code, so it does not run in Expo Go.
 
 ```bash
 npm install
-npm run engine          # موتور را برای arm64 می‌سازد
-npx expo run:android    # اپ را می‌سازد و روی گوشی یا شبیه‌ساز باز می‌کند
+npm run engine            # for an emulator: npm run engine -- x86_64
+npx expo run:android
 ```
 
-برای شبیه‌ساز، موتور را با `npm run engine -- x86_64` بساز. اپ کد نیتیو خودش را دارد، پس در Expo Go اجرا نمی‌شود.
+To run the checks:
 
 ```bash
 npm run typecheck && npm test && npx eslint src
 cargo test --release --manifest-path engine/Cargo.toml
 ```
 
-## ساختار کد
+## Release
 
-| مسیر | چیست |
-| --- | --- |
-| `src/` | خود اپ: صفحه‌ها، دانلود مدل‌ها و وضعیت تبدیل |
-| `src/conversations/` | ذخیرهٔ گفتگوها در SQLite |
-| `src/updates/` | خبر نسخهٔ تازه و نصب آن از GitHub Releases |
-| `src/i18n/` | متن‌های برنامه به فارسی، عربی و انگلیسی |
-| `src/theme/` | رنگ‌ها، اندازه‌ها و فاصله‌ها |
-| `src/models/catalog.json` | فهرست مدل‌ها با نشانی دانلود، حجم و SHA-256 |
-| `modules/tinyasr/` | ماژول Expo به زبان Kotlin: دانلود، میکروفون، خواندن فایل صوتی |
-| `engine/nutqo/` | لایهٔ Rust بین اپ و موتور، و ابزار خط فرمان برای آزمایش |
-| `engine/tinyasr/` | نسخهٔ بدون تغییر کد TinyASR |
-| `scripts/` | ساخت موتور و آزمایش‌ها |
+1. Raise the version in `app.json` (with `versionCode`) and `package.json`.
+2. Write what is new in [RELEASE_NOTES.md](RELEASE_NOTES.md).
+3. Push a tag with the same version, such as `v0.5.1`.
 
-فهرست مدل‌ها را `scripts/make-catalog.py` می‌سازد. نام زبان‌ها در `src/i18n/language-names.json` است.
+GitHub Actions then builds, tests, signs and publishes the release, and installed apps offer it as an update. The signing key is not in this repository. It comes from the secrets `NUTQO_KEY_BASE64` and `NUTQO_KEY_PASSWORD`, and if it is lost, installed apps can no longer be updated.
 
-## لایسنس
+## License
 
-این پروژه تحت لایسنس [GNU GPL نسخهٔ ۳ یا بالاتر](LICENSE) منتشر می‌شود. اجزای دیگران:
-
-- [TinyASR](https://github.com/dkaraush/tinyasr) و [مدل‌هایش](https://huggingface.co/TelegramMessenger/TinyASR): GPL-3.0-or-later
-- [Silero VAD](https://github.com/snakers4/silero-vad)، تشخیص گفتار از سکوت: MIT
-- فونت [وزیرمتن](https://github.com/rastikerdar/vazirmatn): SIL OFL 1.1
-- آیکون‌های [Material Symbols](https://github.com/google/material-design-icons): Apache-2.0
-
-آزمایش‌ها چند جمله از [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0) را دانلود می‌کنند. این جمله‌ها داخل مخزن یا اپ نیستند.
+[GPL-3.0-or-later](LICENSE), the same as [TinyASR](https://github.com/dkaraush/tinyasr) and [its models](https://huggingface.co/TelegramMessenger/TinyASR). Also included: [Silero VAD](https://github.com/snakers4/silero-vad) (MIT), the [Vazirmatn](https://github.com/rastikerdar/vazirmatn) font (OFL 1.1) and [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0). The tests download clips from [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0).
