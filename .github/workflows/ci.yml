@@ -222,7 +222,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -grpc 8554 -no-boot-anim
           script: scripts/device-test.sh
 
-  # Only for a tag like v0.5.0, and only when everything above has passed. Phones see it from then on.
+  # Only for a tag like v0.5.1, and only when everything above has passed. Phones see it from then on.
   release:
     name: Publish the release
     needs: [engine-arm64, device, sign]
@@ -230,10 +230,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with: { pattern: "Scribely-[0-9]*.apk", path: apk, merge-multiple: true }
       - env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.ref_name }}" }
         run: |
           # the app looks for exactly these names
           ls -l "apk/Scribely-${TAG#v}-arm64.apk" "apk/Scribely-${TAG#v}-arm32.apk"
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Scribely ${TAG#v}" --generate-notes "apk/Scribely-${TAG#v}-arm64.apk" "apk/Scribely-${TAG#v}-arm32.apk"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Scribely ${TAG#v}" --notes-file RELEASE_NOTES.md "apk/Scribely-${TAG#v}-arm64.apk" "apk/Scribely-${TAG#v}-arm32.apk"

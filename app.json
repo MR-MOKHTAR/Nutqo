@@ -2,7 +2,7 @@
   "expo": {
     "name": "Scribely",
     "slug": "scribely",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "scheme": "scribely",
     "platforms": ["android"],
     "orientation": "default",
@@ -11,7 +11,7 @@
     "backgroundColor": "#F6F9F8",
     "android": {
       "package": "org.montazar.scribely",
-      "versionCode": 5,
+      "versionCode": 6,
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",

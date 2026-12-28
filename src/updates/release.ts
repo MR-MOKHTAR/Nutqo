@@ -1,7 +1,7 @@
 import type { Source } from 'tinyasr';
 
 /** Where the code and the releases are. */
-export const REPOSITORY = 'MR-MOKHTAR/Nutqo';
+export const REPOSITORY = 'MR-MOKHTAR/scribely-android';
 
 /** A version of the app that can be downloaded, with its file for this phone. */
 export type Release = Source & { version: string };
