@@ -2,6 +2,7 @@ name: CI
 on:
   push:
     branches: [main, "claude/**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -106,15 +107,64 @@ jobs:
             "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" | grep gwpAsanMode
             unzip -l "$apk" | grep -E "nutqo_engine|assets/tinyasr|index.android.bundle"
             [ "$(unzip -l "$apk" | grep -c 'lib/.*/libnutqo_engine.so')" = 1 ]
-            ! unzip -p "$apk" assets/index.android.bundle | grep -q 10.0.2.2 # the address of the emulator tests
+            # the address of the emulator tests
+            if unzip -p "$apk" assets/index.android.bundle | grep -q 10.0.2.2; then exit 1; fi
             "$tools/zipalign" -c -P 16 4 "$apk"
             "$tools/apksigner" verify --print-certs "$apk" | head -2
           done
+      - run: cp android/app/debug.keystore "$RUNNER_TEMP/apk"
+      - uses: actions/upload-artifact@v7
+        with: { name: apks-with-test-key, path: "${{ runner.temp }}/apk", retention-days: 3, if-no-files-found: error }
+
+  # Apart from the build, so that no code of the packages it uses comes near the key.
+  sign:
+    name: Sign with the key of Nutqo
+    needs: app
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: apks-with-test-key, path: apk }
+      - name: Sign
+        env:
+          NUTQO_KEY_BASE64: ${{ secrets.NUTQO_KEY_BASE64 }}
+          NUTQO_KEY_PASSWORD: ${{ secrets.NUTQO_KEY_PASSWORD }}
+        run: |
+          [ -n "$NUTQO_KEY_BASE64" ] || { echo "::error::The secret NUTQO_KEY_BASE64 is missing"; exit 1; }
+          [ -n "$NUTQO_KEY_PASSWORD" ] || { echo "::error::The secret NUTQO_KEY_PASSWORD is missing"; exit 1; }
+          umask 077
+          key="$RUNNER_TEMP/key.p12"
+          trap 'rm -f "$key"' EXIT
+          printf %s "$NUTQO_KEY_BASE64" | base64 -di > "$key" || { echo "::error::NUTQO_KEY_BASE64 is not the text of the key file"; exit 1; }
+          keytool -list -keystore "$key" -storepass:env NUTQO_KEY_PASSWORD > /dev/null || { echo "::error::The key does not open with NUTQO_KEY_PASSWORD"; exit 1; }
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          final=(--ks "$key" --ks-pass env:NUTQO_KEY_PASSWORD)
+          test=(--ks apk/debug.keystore --ks-pass pass:android)
+          # moves a phone that has a version with the test key (up to 0.4.0) to this key; for Android 9 and newer
+          "$tools/apksigner" rotate --out "$RUNNER_TEMP/lineage" --old-signer "${test[@]}" --new-signer "${final[@]}"
+          mkdir signed handover
+          for apk in apk/*.apk; do
+            name="$(basename "$apk" .apk)"
+            "$tools/apksigner" sign "${final[@]}" --out "signed/$name.apk" "$apk"
+            "$tools/apksigner" sign "${test[@]}" --next-signer "${final[@]}" --lineage "$RUNNER_TEMP/lineage" --rotation-min-sdk-version 28 --out "handover/${name/Nutqo-/Nutqo-handover-}.apk" "$apk"
+          done
+          rm -f signed/*.idsig handover/*.idsig
+          for apk in signed/*.apk handover/*.apk; do
+            echo "== $apk"; ls -l "$apk"; sha256sum "$apk"
+            "$tools/zipalign" -c -P 16 4 "$apk"
+            "$tools/apksigner" verify --print-certs --min-sdk-version 28 "$apk" | grep -E "certificate (DN|SHA-256)"
+          done
+          if "$tools/apksigner" verify --print-certs signed/*-arm64.apk | grep "Android Debug"; then exit 1; fi
       # not zipped, so that a phone can open them right after the download
       - uses: actions/upload-artifact@v7
-        with: { path: "${{ runner.temp }}/apk/*-arm64.apk", archive: false, if-no-files-found: error }
+        with: { path: signed/*-arm64.apk, archive: false, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
-        with: { path: "${{ runner.temp }}/apk/*-arm32.apk", archive: false, if-no-files-found: error }
+        with: { path: signed/*-arm32.apk, archive: false, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { path: handover/*-arm64.apk, archive: false, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { path: handover/*-arm32.apk, archive: false, if-no-files-found: error }
 
   device:
     name: On an emulator (Android API ${{ matrix.api }})
@@ -164,6 +214,12 @@ jobs:
       - name: Build the app and the device tests
         working-directory: android
         run: ./gradlew :app:assembleRelease :tinyasr:assembleDebugAndroidTest --console=plain -PreactNativeArchitectures=x86_64
+      - name: The same build, handed over to the other key
+        if: matrix.api == 34
+        run: |
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" sign --ks android/app/debug.keystore --ks-pass pass:android \
+            --next-signer --ks "$RUNNER_TEMP/other.jks" --ks-pass pass:throwaway --lineage "$RUNNER_TEMP/lineage" --rotation-min-sdk-version 28 \
+            --out test-data/new-handover.apk android/app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v7
         if: matrix.api == 34
         with:
@@ -194,3 +250,19 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -grpc 8554 -no-boot-anim
           script: scripts/device-test.sh
+
+  # Only for a tag like v0.5.0, and only when everything above has passed. Phones see it from then on.
+  release:
+    name: Publish the release
+    needs: [engine-arm64, device, sign]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { pattern: "Nutqo-[0-9]*.apk", path: apk, merge-multiple: true }
+      - env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.ref_name }}" }
+        run: |
+          # the app looks for exactly these names
+          ls -l "apk/Nutqo-${TAG#v}-arm64.apk" "apk/Nutqo-${TAG#v}-arm32.apk"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Nutqo ${TAG#v}" --generate-notes "apk/Nutqo-${TAG#v}-arm64.apk" "apk/Nutqo-${TAG#v}-arm32.apk"

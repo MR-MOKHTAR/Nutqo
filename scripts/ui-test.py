@@ -306,6 +306,23 @@ if not old_android:
     start()
     wait("^کپی متن$", 60)
     heard("fa-1.wav", 0.8)
+
+    step("after the move, the app updates itself to a version with the new key alone")
+    adb("uninstall", APP)
+    adb("install", new_apk, check=True, timeout=120)
+    adb("install", "-r", "test-data/new-handover.apk", check=True, timeout=120)
+    shell(f"appops set {APP} REQUEST_INSTALL_PACKAGES allow")
+    Releases.apk = "test-data/other-key.apk"
+    start()
+    tap("^فارسی$", 60)
+    wait("^نسخهٔ ۹.۹.۹ آمده است$", 60)
+    tap("^به‌روزرسانی$")
+    tap("(?i)^update$", 120)
+    end = time.time() + 90
+    while version() != "9.9.9" and time.time() < end:
+        time.sleep(2)
+    print("  now", version())
+    check(version() == "9.9.9", "a version with the new key was not installed")
     Releases.apk = None
     adb("uninstall", APP)
 adb("install", "-r", new_apk, check=True, timeout=120)
