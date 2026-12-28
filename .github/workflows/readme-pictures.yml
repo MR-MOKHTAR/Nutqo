@@ -1,0 +1,24 @@
+name: README pictures
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [.github/workflows/readme-pictures.yml, scripts/readme-pictures.py]
+permissions: { contents: read, actions: read }
+jobs:
+  sentences:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for c in en_us fa_ir ar_eg; do
+            curl -sfL "https://huggingface.co/datasets/google/fleurs/resolve/main/data/$c/test.tsv" -o $c.tsv
+          done
+          python3 - <<'PY'
+          import csv
+          t={c:{} for c in ('en_us','fa_ir','ar_eg')}
+          for c in t:
+              for r in csv.reader(open(c+'.tsv',encoding='utf-8'),delimiter='\t',quoting=csv.QUOTE_NONE):
+                  t[c].setdefault(r[0],(r[1],r[2],int(r[5])/16000))
+          for i in sorted(set(t['en_us'])&set(t['fa_ir'])&set(t['ar_eg']),key=int):
+              n,s,d=t['en_us'][i]
+              if 6<=d<=16: print('LIST',i,round(d),s)
+          PY
