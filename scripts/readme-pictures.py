@@ -5,7 +5,7 @@ import base64, os, pathlib, re, subprocess, sys, tarfile, csv, io, threading, ti
 APP = "org.montazar.scribely"
 BASE = "https://huggingface.co/datasets/google/fleurs/resolve/main/data"
 # which sentences of FLEURS come from a file and which are spoken live
-SCENES = {"ar": [("1714", "1867")], "en": [("1777", "1787"), ("1836", "1875"), ("1831", "1901")]}
+SCENES = {"en": [("1714", "1787")]}
 work = pathlib.Path("work"); work.mkdir(exist_ok=True)
 LANGS = {
     "en": ("en_us", "^Hello$", "^Download (?!a model)"),
