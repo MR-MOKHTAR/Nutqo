@@ -26,7 +26,7 @@
 
 ## ساخت از کد
 
-Node 22، Rust (با rustup)، JDK 17 و Android SDK همراه با NDK لازم است. اپ کد نیتیو خودش را دارد، پس در Expo Go اجرا نمی‌شود.
+برای ساخت اپ به Node 22، Rust (با rustup)، JDK 17 و Android SDK همراه با NDK نیاز دارید. اپ کد نیتیو خودش را دارد، پس در Expo Go اجرا نمی‌شود.
 
 <div dir="ltr">
 
@@ -59,6 +59,6 @@ cargo test --release --manifest-path engine/Cargo.toml
 
 ## لایسنس
 
-[GPL-3.0-or-later](LICENSE)، مثل خود [TinyASR](https://github.com/dkaraush/tinyasr) و [مدل‌هایش](https://huggingface.co/TelegramMessenger/TinyASR). این‌ها هم در اپ هستند: [Silero VAD](https://github.com/snakers4/silero-vad) (MIT)، فونت [وزیرمتن](https://github.com/rastikerdar/vazirmatn) (OFL 1.1) و [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0). آزمون‌ها چند جمله از [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0) دانلود می‌کنند.
+این پروژه با لایسنس [GPL-3.0-or-later](LICENSE) منتشر می‌شود، مثل خود [TinyASR](https://github.com/dkaraush/tinyasr) و [مدل‌هایش](https://huggingface.co/TelegramMessenger/TinyASR). این‌ها هم در اپ هستند: [Silero VAD](https://github.com/snakers4/silero-vad) (MIT)، فونت [وزیرمتن](https://github.com/rastikerdar/vazirmatn) (OFL 1.1) و [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0). آزمون‌ها چند جمله از [FLEURS](https://huggingface.co/datasets/google/fleurs) (CC BY 4.0) دانلود می‌کنند.
 
 </div>
